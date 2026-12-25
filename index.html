@@ -536,20 +536,20 @@ function digits(c,x,y,s,gap=1){for(const ch of s){rows(x,y,DIG[ch],{'#':c});x+=D
 const clockText=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m)%60).padStart(2,'0');
 // the phone lay too much in the way on the counter in front of people. It lies on our own side now, on the work top beside the ledger
 const PHONE_BOX=[-90,343,-42,397];
-function phoneLies(top,dk){
-  const p=bar.phone,on_=p.lit&&p.up,q=n=>dk?dk[C[n]]:C[n];if(!p.on)return;const shake=p.buzz>0&&p.buzz&1?1:0;if(p.buzz>0)p.buzz--;T=SCR;
+function phoneLies(top){
+  const p=bar.phone,on_=p.lit&&p.up;if(!p.on||top<=120)return;const shake=p.buzz>0&&p.buzz&1?1:0;T=SCR;
   if(on_){                                                                          // its light on the metal round it
     const d=SCR.d,cx=-66-UX,cy=370-top;for(let y=-32;y<=32;y++)for(let x=-52;x<=52;x++){const r=Math.hypot(x/52,y/32),u=cx+x,v=cy+y;if(r>=1||u<0||u>=VW||v<0||v>=H)continue;if(SPECK[(v+top)%400*WW+(u+UX+192)%WW]/256<(1-r)*1.7){const i=v*SCR.w+u;d[i]=LUT.smoke[d[i]];}}
   }
   SCR.ox=-UX+shake;SCR.oy=-top;
   P(C.k,-75,353,-50,353,-44,391,-47,396,-79,396);                                    // its shadow, then the dark shell, worn bright along the edges
-  P(C.k,-79,348,-53,348,-51,350,-47,388,-49,393,-83,393,-85,388,-81,350);P(q('c1'),-78,349,-54,349,-52,351,-48,387,-84,387,-80,351);P(q('c0'),-84,388,-48,388,-50,392,-82,392);
-  Ln(q('c3'),-79,349,-54,349);Ln(q('c3'),-80,351,-84,387);Ln(q('c2'),-83,388,-49,388);R(C.k,-69,390,-63,390);
-  if(!p.up){P(q('c0'),-77,351,-55,351,-51,386,-81,386);E(C.k,-77,353,-71,358);px(q('c3'),-75,355);Ln(q('c1'),-60,354,-57,354);SCR.ox=SCR.oy=0;return;}
-  P(C.k,-77,353,-55,353,-51,384,-81,384);Ln(q('c2'),-69,351,-63,351);if(on_)P(C.c1,-76,354,-56,354,-52,383,-80,383);
-  {const s_=clockText(bar.min),w=[...s_].reduce((n,ch)=>n+DIG[ch][0].length+1,-1);digits(on_?C.l1:q('c4'),Math.round(-65.5-w/2),358,s_);}
-  P(on_?C.c3:q('c1'),-77,368,-55,368,-54,379,-78,379);Ln(on_?C.l1:q('c3'),-75,371,-65,371);Ln(on_?C.c4:q('c2'),-75,374,-67,374);
-  if(p.badge){P(q('r'),-62,370,-57,370,-56,377,-62,377);pts(q('l1'),-60,372,-59,371,-59,372,-59,373,-59,374,-59,375);}
+  P(C.k,-79,348,-53,348,-51,350,-47,388,-49,393,-83,393,-85,388,-81,350);P(C.c1,-78,349,-54,349,-52,351,-48,387,-84,387,-80,351);P(C.c0,-84,388,-48,388,-50,392,-82,392);
+  Ln(C.c3,-79,349,-54,349);Ln(C.c3,-80,351,-84,387);Ln(C.c2,-83,388,-49,388);R(C.k,-69,390,-63,390);
+  if(!p.up){P(C.c0,-77,351,-55,351,-51,386,-81,386);E(C.k,-77,353,-71,358);px(C.c3,-75,355);Ln(C.c1,-60,354,-57,354);SCR.ox=SCR.oy=0;return;}
+  P(C.k,-77,353,-55,353,-51,384,-81,384);Ln(C.c2,-69,351,-63,351);if(on_)P(C.c1,-76,354,-56,354,-52,383,-80,383);
+  {const s_=clockText(bar.min),w=[...s_].reduce((n,ch)=>n+DIG[ch][0].length+1,-1);digits(on_?C.l1:C.c4,Math.round(-65.5-w/2),358,s_);}
+  P(on_?C.c3:C.c1,-77,368,-55,368,-54,379,-78,379);Ln(on_?C.l1:C.c3,-75,371,-65,371);Ln(on_?C.c4:C.c2,-75,374,-67,374);
+  if(p.badge){P(C.r,-62,370,-57,370,-56,377,-62,377);pts(C.l1,-60,372,-59,371,-59,372,-59,373,-59,374,-59,375);}
   SCR.ox=SCR.oy=0;
 }
 // ---- cigarette smoke: a map of how thick the air is; the picture is lightened with it
@@ -616,7 +616,7 @@ let CTRc=null;
 function CTRL(){if(!CTRc){CTRc=new Layer(WW,H,OX,0);on(CTRc,()=>blit(S.ctr));}return CTRc;}
 // one step of the drawn world: twelve and a half to the second
 function barTick(){
-  bar.tick++;stormTick();
+  bar.tick++;stormTick();if(bar.phone.buzz>0)bar.phone.buzz--;
   bar.out=bar.out.filter(o=>{if(!o.still)o.x+=o.f*o.v;return o.f>0?o.x<(o.end||440):o.x>(o.end||190);});
   for(const p of bar.people)p.step();for(const w of walkers)w.tick();
   if(bar.smoke){bar.smoke.trail=bar.smoke.trail.filter(e=>bar.tick-e.t<48);bar.smoke.breath=bar.smoke.breath.filter(b=>bar.tick-b.t<62);if(!bar.smoke.on&&!bar.smoke.trail.length&&!bar.smoke.breath.length)bar.smoke=null;}
@@ -1203,15 +1203,29 @@ const NOSY=[
   {id:'wc',at:onWallAt(400,22,450,155),t:[['Lavabonun ışığını söndürmüyorum.','I leave the washroom light on.'],['Karanlıkta düğmesi bulunmuyor.','You can’t find the switch in the dark.']]},
   {id:'darts',at:onWallAt(462,44,500,84),t:[['Okları kayıp. Tahtası duruyor.','The darts are gone. The board’s still up.'],['Zaten kimse tutturamıyordu.','Nobody could hit it anyway.']]},
   {id:'till',at:()=>[-112,132,-50,188],on:()=>bar.has.till,t:[['Çekmecesi bazen kendi açılıyor.','The drawer opens on its own sometimes.'],['İçinde bir şey olmuyor.','There’s never anything in it.']]},
-  {id:'glasses',at:()=>[388,158,452,202],on:()=>bar.has.washed,t:[['Beş tane. Altı taneydi bunlar.','Five. There used to be six of these.'],['Kırılmıştır.','One must have broken.']]}];
+  {id:'glasses',at:()=>[388,158,452,202],on:()=>bar.has.washed,t:[['Beş tane. Altı taneydi bunlar.','Five. There used to be six of these.'],['Kırılmıştır.','One must have broken.']]},
+  // and on his own side of the counter
+  {id:'phone',at:onTopAt(-90,343,-42,397),on:()=>bar.phone.on&&bar.phone.up&&!bar.phone.lit,again:1,put(){SAVE.voicemail_later=true;},t:[['Sonra.','Later.']]},
+  {id:'drawer',at:onTopAt(-151,259,-33,299),again:1,t:[['Sonra.','Later.']]},
+  {id:'ledger',at:onTopAt(-182,345,-92,397),t:[['Hesap defteri. Toplamlar hiç tutmuyor.','The ledger. The sums never come out.'],['Kasa tutuyor ama.','The till does, though.']]},
+  {id:'headset',at:onTopAt(-32,324,20,356),on:()=>work.shelf,t:[['Yarın gelir alır.','She’ll be in for it tomorrow.']]},
+  {id:'plugs',at:onTopAt(-10,258,56,290),t:[['Siyah fiş radyonun.','The black plug’s the radio.'],['Beyaz olan telefonun. Hep takılı duruyor.','The white one’s for the phone. It stays in.']]},
+  {id:'mats',at:onTopAt(-26,364,14,394),t:[['Bardak altlığı. Kimse kullanmıyor.','Beer mats. Nobody uses them.'],['Ben de kullanmıyorum.','Neither do I.']]},
+  {id:'cloth',at:onTopAt(16,342,90,376),on:()=>!work.wipe,t:[['Temiz bu. Öyle duruyor sadece.','It’s clean. It only looks like that.']]},
+  {id:'tap',at:onTopAt(314,288,432,398),t:[['Musluk damlatıyor.','The tap drips.'],['Durunca fark ediyorum.','I only notice when it stops.']]},
+  {id:'tray',at:onTopAt(434,350,552,400),t:[['Musluktan damlayan bira buraya iniyor.','What drips off the beer tap ends up here.'],['Kokusu elimden çıkmıyor.','The smell won’t come off my hands.']]}];
 function onWallAt(a,b,u,v){return()=>[a+FX-BX,b,u+FX-BX,v];}
+function onTopAt(a,b,u,v){return()=>[a+FX-UX,b,u+FX-UX,v];}
 const nosyAt=(X,Y)=>NOSY.find(q=>{if(q.on&&!q.on())return false;const[a,b,u,v]=q.at();return X>=a&&X<=u&&Y>=b&&Y<=v;})||null;
-// each has two things to say, one after the other, and then keeps quiet for the night
-async function nosyDo(q){const k=q.said||0;snd.touch();if(k>=q.t.length){await wait(180);return;}q.said=k+1;await say('elliot',q.t[k],{keep:true,still:true});}
-// a moment to look round without anything to do. It goes on by itself once he stops looking
-async function lookAbout(ms=6500){
-  roam.used=0;let e=G.t+ms,was=0,go=null,told=false;const c={pan:1,down(x,y){go=nosyAt(x+FX,y+Math.round(eyeY()));if(!go&&roam.used<3)e=Math.min(e,G.t+1200);}};
-  for(;;){ctl=c;await hold(()=>{if(roam.used!==was){was=roam.used;e=Math.max(e,G.t+3200);if(!told&&was>90){told=true;hint(['Eşyalara da dokunabilirsin.','You can touch things, too.']);}}return go||G.t>e;});if(!go)break;const q=go;go=null;ctl=null;noHint();await nosyDo(q);e=Math.max(e,G.t+3600);}
+// each has something to say, one thing after the other, and then keeps quiet for the night. (again: what he puts off, he puts off every time)
+const nosyLeft=q=>q.again||(q.said||0)<q.t.length;
+async function nosyDo(q){const k=q.said||0;snd.touch();if(!nosyLeft(q)){await wait(180);return;}q.said=k+1;await say('elliot',q.t[Math.min(k,q.t.length-1)],{keep:true,still:true});if(q.put)q.put();}
+// a moment to look round without anything to do. Nothing goes on before he has: a while after he last looked at something or touched it, or when he
+// is down at the work top. ms given: just a pause in which he may look round, and which ends by itself
+async function lookAbout(ms){
+  const rest=ms||4200;roam.used=0;let e=ms?G.t+ms:Infinity,was=0,go=null,told=!!ms,taps=0;
+  const c={pan:1,down(x,y){go=nosyAt(x+FX,y+Math.round(eyeY()));if(!go&&!ms&&++taps>1)e=G.t;},key(k,d,r){if(d&&!r&&k==='act'&&!ms)e=G.t;}};
+  for(;;){ctl=c;await hold(()=>{if(roam.used!==was){was=roam.used;if(ms||was>90)e=Math.max(ms?e:0,G.t+rest);if(!told&&was>90){told=true;hint(['Eşyalara da dokunabilirsin.','You can touch things, too.']);}}return!!go||G.t>e||!ms&&eyeY()>DOWN-3;});if(!go)break;const q=go;go=null;ctl=null;if(!ms)noHint();await nosyDo(q);e=Math.max(ms?e:0,G.t+rest);}
   if(ctl===c)ctl=null;noHint();
 }
 // ---- they notice. Once each, and only in the middle of talking
@@ -1221,7 +1235,7 @@ const NOTICE={
   sophie:[['sophie',['Sıkıldın mı bizden?','Are we boring you?']],['elliot',['Yok, dinliyorum.','No, I’m listening.']],['ben',['Dinliyormuş.','He says he’s listening.']]],
   ruth:[['ruth',['Dinliyor musunuz?','Are you listening?']],['elliot',['Dinliyorum.','I’m listening.']],['ruth',['Karşı taraf susunca anlaşılmıyor da.','You can’t always tell, when the other end goes quiet.']]]};
 const away={ms:0,busy:false};
-function awayTick(dt){if(G.scene===barScene&&box.full&&box.who!=='elliot'&&Math.abs(roam.x)>88)away.ms+=dt;else if(Math.abs(roam.x)<40)away.ms=0;}
+function awayTick(dt){if(G.scene===barScene&&box.full&&box.who!=='elliot'&&Math.abs(roam.x)>88&&eyeY()<60)away.ms+=dt;else if(Math.abs(roam.x)<40)away.ms=0;}
 async function noticed(who){
   if(away.busy||away.ms<2600||!NOTICE[who]||SAVE['saw_'+who]||G.scene!==barScene||bar.tilt>2)return;const p=guest(who);if(!p||p.hidden)return;
   away.busy=true;away.ms=0;SAVE['saw_'+who]=1;p.gaze('me');roam.back=true;try{await wait(500);for(const[w,t]of NOTICE[who])await say(w,t);}finally{away.busy=false;}
@@ -1281,19 +1295,36 @@ function present(){
 const inp={x:-99,y:-99,down:false,keys:{},mouse:false};
 let ctl=null;                                   // {down,move,up,key,tick}
 function toGame(e){const r=cv.getBoundingClientRect();return turned?[(e.clientY-r.top)/r.height*VW,(r.right-e.clientX)/r.width*H]:[(e.clientX-r.left)/r.width*VW,(e.clientY-r.top)/r.height*H];}
-// ---- looking round the bar: W A S D, or drag. It is laid over what the story looks at, and gives way when the story wants his eyes
-const roam={x:0,y:0,vx:0,vy:0,k:{},drag:null,back:false,used:0};
+// ---- looking round the bar: W A S D, or drag. Along it, and over its edge down to the work top and up again. It is laid over what the story
+// looks at, and gives way when the story wants his eyes
+const roam={x:0,y:0,vx:0,k:{},drag:null,back:false,used:0,go:null};
 const eyeX=()=>bar.cx+roam.x,eyeY=()=>bar.tilt+roam.y;
-const mayLook=()=>G.scene===barScene&&bar.tilt<4&&!work.on&&!MENU.open&&box.style!=='phone'&&veil.k<.5&&!(chat&&chat.up);
+const mayLook=()=>G.scene===barScene&&(bar.tilt<4||bar.tilt>DOWN-4)&&!work.on&&!book.up&&!MENU.open&&!(box.style==='phone'&&(box.ask||box.full))&&veil.k<.5&&!(chat&&chat.up);
 const LOOKS={KeyW:[0,-1],KeyA:[-1,0],KeyS:[0,1],KeyD:[1,0]};
+// how far there is something to see. The work top is nearer, so it goes on a little longer at both ends
+const eyeEnds=()=>eyeY()>1?[192+(VW/2-384)/1.2,192+(384-VW/2)/1.2]:[VW/2-OX,512-VW/2];
+function keepEyes(){const q=roam,[a,b]=eyeEnds(),c=clamp(bar.cx,a,b);q.y=clamp(q.y,-bar.tilt,DOWN-bar.tilt);q.x=clamp(q.x,a-c,b-c);}
+// there are two places for them to rest, the room and the work top: 0 and DOWN
+function lookTo(y){const q=roam,b=y-bar.tilt;if(q.go&&q.go.b===b)return;if(Math.abs(q.y-b)<.5){q.y=b;q.go=null;return;}if(Math.abs(b-q.y)>90)snd.cloth();q.go={a:q.y,b,t:0,ms:200+Math.abs(b-q.y)*1.8};dirty=true;}
+// the story moves them from where they are, not from where it left them
+function takeEyes(k){const q=roam;q.back=true;if(k==='cx'&&q.x){bar.cx=eyeX();q.x=0;}if(k==='tilt'&&q.y){bar.tilt=eyeY();q.y=0;q.go=null;}}
 function lookRound(dt){
   const q=roam,can=mayLook();let dx=0,dy=0;if(can)for(const c in q.k)if(q.k[c]){dx+=LOOKS[c][0];dy+=LOOKS[c][1];}
-  if(dx||dy)q.back=false;const f=1-Math.exp(-dt/110);q.vx+=(dx*.19-q.vx)*f;q.vy+=(dy*.1-q.vy)*f;if(Math.abs(q.vx)<.002)q.vx=0;if(Math.abs(q.vy)<.002)q.vy=0;
+  if(dx||dy)q.back=false;const f=1-Math.exp(-dt/110);q.vx+=(dx*.19-q.vx)*f;if(Math.abs(q.vx)<.002)q.vx=0;
   awayTick(dt);if(!can){q.k={};q.drag=null;q.back=true;}
-  if(q.vx||q.vy){q.x+=q.vx*dt;q.y+=q.vy*dt;q.used+=Math.abs(q.vx*dt);dirty=true;}
-  if(q.back&&(q.x||q.y)){const e=Math.exp(-dt/(can?260:110));q.x*=e;q.y*=e;if(Math.abs(q.x)<.6&&Math.abs(q.y)<.6){q.x=q.y=0;}dirty=true;}
-  const a=VW/2-OX,b=512-VW/2,c=clamp(bar.cx,a,b);q.x=clamp(q.x,a-c,b-c);q.y=clamp(q.y,0,34);
+  if(q.vx){if(!q.x)bar.cx=clamp(bar.cx,...eyeEnds());q.x+=q.vx*dt;q.used+=Math.abs(q.vx*dt);dirty=true;}
+  const held=q.drag&&q.drag.on;if(dy)lookTo(dy>0?DOWN:0);else if(q.back)lookTo(bar.tilt);else if(!held&&!q.go)lookTo(eyeY()>DOWN/2?DOWN:0);
+  if(q.go&&!held){const w=q.go;w.t+=dt;const k=Math.min(1,w.t/w.ms);q.y=mix(w.a,w.b,1-(1-k)**3);if(k>=1)q.go=null;dirty=true;}
+  if(q.back&&q.x){q.x*=Math.exp(-dt/(can?260:110));if(Math.abs(q.x)<.6)q.x=0;dirty=true;}
+  keepEyes();
 }
+// a finger takes the picture along. Mostly sideways means only sideways; let go half way, it falls to the side it was going to
+function dragEyes(p,x,y,t){
+  const q=roam;if(!p.on){if(Math.hypot(x-p.x,y-p.y)<=7)return;Object.assign(p,{on:true,px:x,py:y,sx:Math.abs(x-p.x),sy:Math.abs(y-p.y),from:eyeY(),was:eyeY(),v:0,t});q.back=false;q.go=null;if(!q.x)bar.cx=clamp(bar.cx,...eyeEnds());return;}
+  const dx=x-p.px,dy=y-p.py;p.px=x;p.py=y;p.sx=p.sx*.86+Math.abs(dx);p.sy=p.sy*.86+Math.abs(dy);
+  q.x-=dx;q.y-=dy*1.25*clamp((p.sy/(p.sx+p.sy+.01)-.3)/.2,0,1);keepEyes();q.used+=Math.hypot(dx,dy);if(t>p.t){p.v+=((eyeY()-p.was)/(t-p.t)-p.v)*.5;p.was=eyeY();p.t=t;}
+}
+function letGoEyes(p,t){const m=eyeY()-p.from,v=t-p.t<90?p.v:0;lookTo(Math.abs(v)>.25&&Math.abs(m)>6?(v>0?DOWN:0):m>34?DOWN:m<-34?0:p.from>DOWN/2?DOWN:0);}
 let firstTouch=null;
 // something went wrong: say it once in the log, and small on the title page, but keep playing
 const trouble=[];function complain(e){const s=String(e&&e.message||e);if(trouble.includes(s))return;trouble.push(s);dirty=true;try{console.warn('iywm: '+s,e&&e.stack||'');}catch(e2){}}
@@ -1304,8 +1335,8 @@ function listen(){
   const A=addEventListener;let finger=null,other=null,spot=[0,0],taken=false;const touchOf={};let fresh=null;   // the finger that counts, where it was last seen, and whether the browser stopped reporting it as a pointer
   const at_=e=>{spot=[e.clientX,e.clientY];return toGame(e);},there=()=>({clientX:spot[0],clientY:spot[1]});
   const moved=e=>{const[x,y]=at_(e);inp.x=x;inp.y=y;if(MENU.open){MENU.move(x,y);dirty=true;return;}const p=roam.drag;
-    if(p&&inp.down){if(!p.on&&Math.hypot(x-p.x,y-p.y)>7){p.on=true;roam.back=false;}if(p.on){roam.x=p.lx-(x-p.x);roam.y=p.ly-(y-p.y)*.6;roam.used+=2;dirty=true;}return;}if(ctl&&ctl.move){ctl.move(x,y,inp.down);dirty=true;}};
-  const lifted=e=>{const was=finger!==null;finger=null;taken=false;safely(()=>firstTouch&&firstTouch());const[x,y]=at_(e);inp.down=false;dirty=true;if(!inp.mouse){inp.x=inp.y=-99;}safely(stayAwake);const p=roam.drag;roam.drag=null;if(menuUp(x,y,was))return;if(p){if(!p.on&&p.c&&ctl===p.c){if(ctl.down)ctl.down(p.x,p.y);if(ctl&&ctl.up)ctl.up(x,y);}return;}if(was&&ctl&&ctl.up)ctl.up(x,y);};
+    if(p&&inp.down){dragEyes(p,x,y,e.timeStamp||0);dirty=true;return;}if(ctl&&ctl.move){ctl.move(x,y,inp.down);dirty=true;}};
+  const lifted=e=>{const was=finger!==null;finger=null;taken=false;safely(()=>firstTouch&&firstTouch());const[x,y]=at_(e);inp.down=false;dirty=true;if(!inp.mouse){inp.x=inp.y=-99;}safely(stayAwake);const p=roam.drag;roam.drag=null;if(menuUp(x,y,was))return;if(p){if(p.on)letGoEyes(p,e.timeStamp||0);else if(p.c&&ctl===p.c){if(ctl.down)ctl.down(p.x,p.y);if(ctl&&ctl.up)ctl.up(x,y);}return;}if(was&&ctl&&ctl.up)ctl.up(x,y);};
   // the second finger. Whoever is in charge may have work for it (down2, move2, up2); if not, it takes over, and what the first one was pressing counts as pressed
   const second=(what,e)=>{const[x,y]=toGame(e);dirty=true;if(!MENU.open&&ctl&&ctl[what])ctl[what](x,y);},dropped=()=>{if(other===null)return;other=null;dirty=true;if(ctl&&ctl.up2)ctl.up2();};
   A('pointerdown',e=>{
@@ -1314,7 +1345,7 @@ function listen(){
     else if(finger!==null){dropped();if(ctl&&ctl.up)ctl.up(-99,-99);}
     const[x,y]=at_(e);finger=e.pointerId;taken=false;inp.x=x;inp.y=y;inp.down=true;inp.mouse=e.pointerType==='mouse';if(inp.mouse)safely(()=>{cv.focus({preventScroll:true});cv.setPointerCapture(e.pointerId);});
     safely(()=>firstTouch&&firstTouch(!inp.mouse));dirty=true;if(menuDown(x,y))return;
-    if(mayLook()&&(!ctl||(typeof ctl.pan==='function'?ctl.pan(x,y):ctl.pan))){roam.drag={x,y,lx:roam.x,ly:roam.y,on:false,c:ctl};return;}if(ctl&&ctl.down)ctl.down(x,y);},{passive:false});
+    if(mayLook()&&(!ctl||(typeof ctl.pan==='function'?ctl.pan(x,y):ctl.pan))){roam.drag={x,y,on:false,c:ctl};return;}if(ctl&&ctl.down)ctl.down(x,y);},{passive:false});
   A('pointermove',e=>{if(e.pointerId===other){second('move2',e);return;}if(finger!==null&&e.pointerId!==finger)return;inp.mouse=e.pointerType==='mouse';if(finger!==null&&inp.mouse&&e.buttons===0){lifted(e);return;}moved(e);});
   A('pointerup',e=>{if(e.pointerId===other){dropped();return;}if(finger===null||e.pointerId===finger)lifted(e);});
   // some browsers drop a finger half way. If its touch goes on, follow that; if not, it was lifted where it was last seen
@@ -1325,7 +1356,7 @@ function listen(){
   A('touchend',e=>{fingers=e.touches.length;if(!inp.mouse&&(!fingers||taken&&other!==null&&!touching(e,other)))dropped();if(taken&&fingers&&finger!==null&&!touching(e,finger))lifted(there());safely(()=>firstTouch&&firstTouch());if(finger!==null&&!fingers&&!inp.mouse)lifted(e.changedTouches[0]||there());},{passive:true});
   A('touchcancel',e=>{fingers=e.touches.length;if(!fingers)dropped();if(finger!==null&&!fingers&&!inp.mouse)lifted(there());});
   A('contextmenu',e=>e.preventDefault());
-  A('keydown',e=>{const k=keyName(e);if(!k)return;e.preventDefault();safely(()=>firstTouch&&firstTouch());dirty=true;if(LOOKS[e.code]&&mayLook()){roam.k[e.code]=true;return;}const rep=!!inp.keys[k];inp.keys[k]=true;if(MENU.open){if(!rep)MENU.key(k);return;}if(k==='menu'){if(!rep)MENU.toggle();return;}if(ctl&&ctl.key)ctl.key(k,true,rep);});
+  A('keydown',e=>{const k=keyName(e);if(!k)return;e.preventDefault();safely(()=>firstTouch&&firstTouch());dirty=true;if(LOOKS[e.code]&&mayLook()){roam.k[e.code]=true;const v=LOOKS[e.code][1];if(v&&!e.repeat){roam.back=false;roam.used+=50;lookTo(v>0?DOWN:0);}return;}const rep=!!inp.keys[k];inp.keys[k]=true;if(MENU.open){if(!rep)MENU.key(k);return;}if(k==='menu'){if(!rep)MENU.toggle();return;}if(ctl&&ctl.key)ctl.key(k,true,rep);});
   A('keyup',e=>{const k=keyName(e);if(!k)return;if(roam.k[e.code]){roam.k[e.code]=false;return;}inp.keys[k]=false;dirty=true;if(!MENU.open&&ctl&&ctl.key)ctl.key(k,false,false);});
   A('blur',()=>{roam.k={};roam.drag=null;for(const k in inp.keys)if(inp.keys[k]&&!MENU.open&&ctl&&ctl.key)ctl.key(k,false,false);inp.keys={};});A('resize',fit);A('orientationchange',()=>setTimeout(fit,120));document.addEventListener('visibilitychange',()=>{last=0;snd.sleep(document.hidden);});
 }
@@ -1338,7 +1369,7 @@ let run=0;
 function hold(fn){const me=run;return new Promise((ok,no)=>{waits.push({me,fn,ok,no});});}
 const wait=ms=>{const end=G.t+ms;return hold(()=>G.t>=end);};
 const ticks=n=>wait(n*80);
-function tween(o,k,to,ms,ease=smooth){if(o===bar&&(k==='cx'||k==='tilt'))roam.back=true;tweens=tweens.filter(w=>!(w.o===o&&w.k===k));const w={o,k,a:o[k],b:to,t0:G.t,ms:Math.max(1,ms),ease};if(w.a===to){return wait(0);}tweens.push(w);return hold(()=>!tweens.includes(w));}
+function tween(o,k,to,ms,ease=smooth){if(o===bar&&(k==='cx'||k==='tilt'))takeEyes(k);tweens=tweens.filter(w=>!(w.o===o&&w.k===k));const w={o,k,a:o[k],b:to,t0:G.t,ms:Math.max(1,ms),ease};if(w.a===to){return wait(0);}tweens.push(w);return hold(()=>!tweens.includes(w));}
 function advanceTime(dt){
   G.t+=dt;G.dt=dt;acc+=dt;let n=0;
   if(tweens.length){dirty=true;for(const w of tweens){const q=Math.min(1,(G.t-w.t0)/w.ms);w.o[w.k]=q>=1?w.b:mix(w.a,w.b,w.ease(q));if(q>=1)w.end=true;}tweens=tweens.filter(w=>!w.end);}
@@ -1465,7 +1496,7 @@ function hint(t,ms=0){tip.s=t;tip.t=G.t;tip.till=ms?G.t+ms:0;dirty=true;}
 function noHint(){tip.s=null;dirty=true;}
 function drawHint(){
   if(!tip.s)return;if(tip.till&&G.t>tip.till){tip.s=null;return;}
-  if(G.t-tip.t<250||box.full&&box.style==='shelf')return;const s=L(tip.s),w=textWidth(s),x=Math.min(Math.round(VW/2-w/2),(bench.can&&(work.on||G.scene===shelfScene)||G.scene===shelfScene&&shelf.tray.length&&!shelf.book)?VW-74-w:1e9),white=G.scene&&G.scene.white,y=tip.y!==undefined?tip.y:201;
+  if(G.t-tip.t<250||box.full&&(box.style==='shelf'||box.style==='bar'&&box.who==='elliot'))return;const s=L(tip.s),w=textWidth(s),x=Math.min(Math.round(VW/2-w/2),(bench.can&&(work.on||G.scene===shelfScene)||G.scene===shelfScene&&shelf.tray.length&&!shelf.book)?VW-74-w:1e9),white=G.scene&&G.scene.white,y=tip.y!==undefined?tip.y:201;
   if(!white){R(C.k,x-6,y-3,x+w+5,y+11);}
   text(white?C.We:C.c4,x,y,s);
 }
@@ -1501,15 +1532,13 @@ function drawMenu(){
 
 // ---------------------------------------------------------------- Elliot's side: the work top, big glasses, his hands
 function under(top){
-  const s=S.under,W=SCR.w,d=SCR.d,deep=work.on||top>=168?0:top>150?1:top>132?2:3,shade=LUT.dark[deep];   // not looking there yet: his eyes are on people, it stays dark
-  for(let y=Math.max(0,216-top);y<H;y++){
-    const j=y+top-216;if(j>=s.h||top<=126&&!work.on){d.fill(C.k,y*W,y*W+VW);continue;}
-    let i=j*s.w+UX+192,o=y*W;if(!dim){for(let x=0;x<VW;x++)d[o++]=shade[s.d[i++]];continue;}
-    const m=(j+216)*WW+OX;for(let x=0;x<VW;x++){const l=LVL[m+clamp(x+UX,-OX,511)];d[o++]=LUT.dark[Math.max(l,deep)][s.d[i++]];}
-  }
-  if(bar.power&&top>120){T=SCR;SCR.ox=-UX;SCR.oy=-top;blit(S['strip.on'],0,0,deep||dim?{lut:LUT.dark[deep]}:undefined);SCR.ox=SCR.oy=0;}
-  if(top>120&&!work.wipe){T=SCR;SCR.ox=-UX;SCR.oy=-top;blit(S['under.bez'],0,0,deep||dim?{lut:LUT.dark[deep]}:undefined);SCR.ox=SCR.oy=0;}
-  if(top>120)phoneLies(top,deep||dim?LUT.dark[deep]:undefined);
+  const s=S.under,W=SCR.w,d=SCR.d,y0=Math.max(0,216-top);
+  for(let y=y0;y<H;y++){const j=y+top-216;if(j>=s.h){d.fill(C.k,y*W,y*W+VW);continue;}let i=j*s.w+UX+192,o=y*W;for(let x=0;x<VW;x++)d[o++]=s.d[i++];}
+  T=SCR;SCR.ox=-UX;SCR.oy=-top;if(bar.power)blit(S['strip.on']);if(!work.wipe)blit(S['under.bez']);SCR.ox=SCR.oy=0;phoneLies(top);
+  if(work.shelf){T=SCR;SCR.ox=0;SCR.oy=190-top;shelfThings();SCR.ox=SCR.oy=0;}
+  // what light there is down here; and as long as he looks at people it lies in the dark for him
+  const far=work.on?0:clamp((122-top)/40,0,2.2);
+  if(dim||far>0)for(let y=y0;y<H;y++){const m=(y+top)*WW+OX;if(m>=LVL.length)break;for(let x=0,o=y*W;x<VW;x++,o++){const w=m+clamp(x+UX,-OX,511),l=(dim?LVL[w]:0)+Math.floor(far+SPECK[w]/256);if(l>0)d[o]=LUT.dark[Math.min(4,l)][d[o]];}}
   if(work.on){T=SCR;SCR.ox=0;SCR.oy=190-top;work.draw();SCR.ox=SCR.oy=0;}
 }
 // without the lamps the only thing on the counter is the window, lying on it upside down
@@ -3479,23 +3508,38 @@ const g=w=>guest(w);
 async function doorOpens(figs,o={}){bar.figs=figs||[];snd.latch();bar.door=1;redraw();await ticks(2);snd.scrape(o.push?1:.5);if(!o.half){bar.door=2;}if(!o.quiet)snd.bell();snd.outside(o.half?.5:1);redraw();}
 async function doorShuts(){snd.scrape(.35);if(bar.door===2){bar.door=1;redraw();await ticks(2);}bar.door=0;bar.figs=[];snd.outside(0);snd.shut();redraw();}
 const going=(kind,o={})=>bar.out.push(Object.assign({kind,x:o.x||(o.f===-1?396:232),f:o.f||1,v:o.v||1.3},o));
-// wait for a finger on something in the room; brackets show where. also: other things that answer meanwhile, {at,fn}, each once
-async function tapFor(test,mark,also=[]){
-  const more=also.slice();let got=false,other=null;
-  const o={draw(){if(box.full)return;const[a,b,u,v]=mark(),x=a-FX,y=b-Math.round(eyeY()),c=(bar.tick>>2)%4<3?C.l0:C.w5;bracket(x-6,y-2,v-Math.round(eyeY())+2,-1,c);bracket(u-FX+6,y-2,v-Math.round(eyeY())+2,1,c);}};G.over.push(o);
+// wait for a finger on something in the room; brackets show where, and while it is out of sight an arrow at that edge of the picture.
+// also: other things that answer meanwhile, {at,fn}, each once. o.stay: his eyes are left where the player has them. o.go: how they get there by key,
+// or by a touch on the arrow. o.hint, o.far: the word of help, and the one for as long as it is out of sight
+async function tapFor(test,mark,also=[],o={}){
+  const more=also.slice();let got=false,other=null,bring=false,brought=0;
+  // which way it lies, or null when it can be seen, and where the arrow stands
+  const away_=()=>{camera();const[a,b,u,v]=mark(),x=Math.round((a+u)/2-FX),y=Math.round((b+v)/2-eyeY()),X=clamp(x,22,VW-23),Y=clamp(y,24,176);return y>H-8?['down',X,184]:y<6?['up',X,14]:x<8?['left',12,Y]:x>VW-8?['right',VW-13,Y]:null;};
+  const o_={draw(){if(box.full)return;const far=away_(),c=(bar.tick>>2)%4<3?C.l0:C.w5;if(far){edgeArrow(...far,c);return;}const[a,b,u,v]=mark(),x=a-FX,y=b-Math.round(eyeY());bracket(x-6,y-2,v-Math.round(eyeY())+2,-1,c);bracket(u-FX+6,y-2,v-Math.round(eyeY())+2,1,c);},
+    tick(){if(!o.hint)return;const w=away_(),t=o.far&&w&&(w[0]==='down'||w[0]==='up')?o.far:o.hint;if(tip.s!==t)hint(t);}};G.over.push(o_);
   const on=(m,x,y,q)=>{const[a,b,u,v]=m();return x>a-q&&x<u+q&&y>b-q&&y<v+q;};
-  roam.back=true;const c={pan:1,down(x,y){const X=x+FX,Y=y+Math.round(eyeY());if(on(mark,X,Y,15)){got=true;return;}other=more.find(q=>on(q.at,X,Y,6))||null;if(!other){const z=nosyAt(X,Y);if(z&&(z.said||0)<2)other={nosy:z,low:1,fn:()=>nosyDo(z)};}},key(k,d,r){if(!d||r)return;if(k==='act')got=true;else if(k==='down'||k==='up')other=more[0]||null;}};
-  try{for(;;){ctl=c;await hold(()=>got||other||(test&&test()));if(!other||got)break;const q=other;other=null;if(!q.nosy)more.splice(more.indexOf(q),1);ctl=null;await q.fn();await quiet_(q);}}finally{G.over=G.over.filter(q=>q!==o);if(ctl===c)ctl=null;}return got;
+  if(!o.stay)roam.back=true;const c={pan:1,down(x,y){const X=x+FX,Y=y+Math.round(eyeY()),far=away_();if(far&&Math.hypot(x-far[1],y-far[2])<24){bring=true;return;}if(on(mark,X,Y,15)){got=true;return;}other=more.find(q=>on(q.at,X,Y,6))||null;if(!other){const z=nosyAt(X,Y);if(z&&nosyLeft(z))other={nosy:z,low:1,fn:()=>nosyDo(z)};}},
+    key(k,d,r){if(!d||r)return;if(k==='act'){if(away_()&&brought<2)bring=true;else got=true;}else if(k==='down'||k==='up')other=more[0]||null;}};
+  try{for(;;){ctl=c;await hold(()=>got||other||bring||(test&&test()));if(bring){bring=false;brought++;ctl=null;snd.touch();if(o.go)await o.go();else{roam.back=true;await wait(560);}continue;}if(!other||got)break;const q=other;other=null;if(!q.nosy)more.splice(more.indexOf(q),1);ctl=null;await q.fn();await quiet_(q);}}finally{G.over=G.over.filter(q=>q!==o_);if(ctl===c)ctl=null;if(o.hint)noHint();}return got;
+}
+// it leans a little towards what it means
+function edgeArrow(way,x,y,c){
+  const n=[0,0,1,2,2,1][(bar.tick>>1)%6],[u,v]={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[way];x+=u*n;y+=v*n;
+  const at_=(i,j,k)=>u?px(k,x+u*j,y+i):px(k,x+i,y+v*j);for(const[k,g]of[[C.k,1],[c,0]])for(let i=-8;i<=8;i++){const j=5-Math.abs(i);if(g){for(let q=j-1;q<=j+3;q++)at_(i,q,k);if(Math.abs(i)===8)for(let q=j-1;q<=j+3;q++)at_(i+Math.sign(i),q,k);}else{at_(i,j,k);at_(i,j+1,k);at_(i,j+2,k);}}
 }
 const quiet_=q=>q.low?wait(0):quiet();
 // where a thing is, for tapFor: on the back wall, or under the counter
 const onWall=(a,b,u,v)=>()=>[a+FX-BX,b,u+FX-BX,v],under_top=(a,b,u,v)=>()=>[a+FX-UX,b,u+FX-UX,v];
 const lampAt=i=>()=>{const x=[-60,210,500][i];return[clamp(x-26,FX+10,FX+VW-60),12,clamp(x+26,FX+60,FX+VW-10),36];};
-const PHONE=under_top(...PHONE_BOX);
-const later=()=>say('elliot',['Sonra.','Later.'],{keep:true,style:'shelf'});
+const PHONE=under_top(...PHONE_BOX),SWITCH=under_top(60,262,80,277);
+// it rings, and can be picked up from the first moment; after so many turns there is a word of help. His eyes go where the player takes them
+async function answerPhone(turns){
+  let up=false;(async()=>{for(let k=0;k<turns&&!up;k++)await phoneRings();if(!up)hint(['Telefona bak.','Look at the phone.']);})().catch(()=>{});
+  await tapFor(null,PHONE,[],{stay:1});up=true;noHint();
+}
 const bare={bowl:1,till:1,washed:1,pumps:1,keys:0,paper:0,nuts:0,headset:0};
 function reset(o={}){
-  walkers.length=0;Object.assign(roam,{x:0,y:0,vx:0,vy:0,k:{},drag:null,back:false});Object.assign(bar,{cx:192,tilt:0,min:18*60+42,lamp:[1,1,1],rain:1,power:1,peek:0,wc:0,shade:0,rattle:0,bowl:BOWL.slice(),paper:MOVED.arthur,umb:true,giving:null,cloth:true,coat:false,door:0,figs:[],back:'',has:Object.assign({},bare),glasses:[],people:[],out:[],smoke:null,sum:'0.00'},o);
+  walkers.length=0;Object.assign(roam,{x:0,y:0,vx:0,k:{},drag:null,back:false,go:null});Object.assign(bar,{cx:192,tilt:0,min:18*60+42,lamp:[1,1,1],rain:1,power:1,peek:0,wc:0,shade:0,rattle:0,bowl:BOWL.slice(),paper:MOVED.arthur,umb:true,giving:null,cloth:true,coat:false,door:0,figs:[],back:'',has:Object.assign({},bare),glasses:[],people:[],out:[],smoke:null,sum:'0.00'},o);
   Object.assign(bar.phone,{on:true,up:true,badge:true,lit:0,buzz:0});work.on=false;work.clear();work.shelf=false;card.a=Math.PI;card.t=99;G.scene=barScene;G.over=[];tip.s=null;tip.y=undefined;box.full='';box.ask=null;box.who=null;chat.up=0;chat.msgs=[];chat.draft='';chat.typing=0;chat.scroll=0;ctl=null;lightKey='';redraw();
 }
 const E_=(t,o)=>say('elliot',t,o);
@@ -3538,16 +3582,15 @@ async function opening(){
   await dark(260);snd.scene('bar');snd.outside(0);snd.rain(.55,0);G.scene=barScene;bar.cx=60;redraw();await wait(300);await lighten(420);await wait(500);
   // lamps, one by one, from the door inwards
   for(const[i,x]of[[0,64],[1,200],[2,330]]){if(i)await cam(x,800);if(i===0)hint(TOUCH?['Lambaya dokun.','Tap the lamp.']:['Lambaya tıkla.','Click the lamp.']);await tapFor(null,lampAt(i));noHint();snd.lamp();if(i===0)snd.hum(1);bar.lamp[i]=.55;await wait(70);bar.lamp[i]=.1;await wait(110);bar.lamp[i]=.8;await wait(60);await tween(bar.lamp,i,1,180);await wait(240);}
-  // the room is lit: a moment to look round it, and how that is done. It goes on by itself
-  if(!SAVE.looked){roam.used=0;hint(TOUCH?['Parmağını sürükle, etrafa bak.','Drag a finger to look around.']:['W A S D ile etrafa bak.','Look around with W A S D.']);await lookAbout();if(roam.used){SAVE.looked=1;keepSave();}}
+  // the room is lit: a moment to look round it, and how that is done. Nothing moves before the player does; the way down is theirs to go, too
+  await cam(110,900);if(!SAVE.looked){hint(TOUCH?['Parmağını sürükle, etrafa bak.','Drag a finger to look around.']:['W A S D ile etrafa bak.','Look around with W A S D.']);await lookAbout();SAVE.looked=1;keepSave();}
   // the three-way socket under the counter; the drawer beside it stays shut
-  await cam(110,900);await lookDown(10);hint(['Prizin düğmesine bas.','Press the switch.']);await tapFor(null,under_top(60,262,80,277),[{at:under_top(-151,259,-33,299),fn:later,low:1}]);noHint();snd.tick();bar.power=1;redraw();await wait(320);snd.flicker();await wait(480);snd.flicker();await wait(300);snd.music('bar',4);await wait(900);await lookUp(80);
+  await tapFor(null,SWITCH,[],{stay:1,go:()=>lookDown(10),hint:['Prizin düğmesine bas.','Press the switch.'],far:TOUCH?['Yukarı sürükle, tezgaha bak.','Drag up to see the work top.']:['S ile tezgaha bak.','Press S to see the work top.']});snd.tick();bar.power=1;redraw();await wait(320);snd.flicker();await wait(480);snd.flicker();await wait(300);snd.music('bar',4);await wait(900);await lookUp(80);
   await cam(64,500);hint(['Tabelayı çevir.','Turn the sign round.']);await tapFor(null,onWall(33,43,64,57));noHint();snd.page();await tween(card,'a',Math.PI,640);card.t=0;await wait(900);
   await cam(150,800);hint(['Bezi al.','Take the cloth.']);await tapFor(null,onWall(99,82,113,101));noHint();bar.cloth=false;snd.cloth();redraw();await wait(200);
-  await wipeStains();bar.min=18*60+47;work.clear();await lookDown(0,900);
-  // the phone is lying there with its red 1
-  const till=G.t+7000,touched=await tapFor(()=>G.t>till,PHONE);if(touched){SAVE.voicemail_later=true;await E_(['Sonra.','Later.']);await quiet();await wait(500);}
-  await wait(700);for(let k=0;k<2;k++)await phoneRings();hint(['Telefona bak.','Look at the phone.']);await tapFor(null,PHONE);noHint();
+  await wipeStains();bar.min=18*60+47;work.clear();await lookDown(0,900);work.on=false;
+  // the phone is lying there with its red 1. Nobody points at it yet; whoever touches it hears that it can wait
+  await lookAbout(3400);await answerPhone(2);
   chat.msgs=[{day:['Dün','Yesterday']},{t:['iyi geceler el','night el']},{day:['Bugün','Today']},{t:['açtın mı','you open yet']}];await Promise.all([phoneUp(),lookUp(300)]);await pause(700);
   await el(['Açıyorum','Opening now']);await nora(['geç kaldın yine','late again']);await el(['Beş dakika','Five minutes']);await nora(['on beştir o','fifteen more like']);await el(['On','Ten']);
   await nora(['yağıyor mu orda','is it raining there']);await el(['Sabahtan beri','Since this morning']);await nora(['şemsiyen var mı bari','got your umbrella at least?']);await el(['Barda unutmuşum','Left it at the bar']);await nora(['yani dün eve giderken ıslandın','so you got wet going home last night']);await el(['Bugün gelirken de','And coming in today']);await nora(['süpersin el','you’re brilliant el']);await wait(300);
@@ -3803,14 +3846,14 @@ async function closing(){
   const any=ms=>{let go=false;const c={down(){go=true;},key(k,d_,r){if(d_&&!r&&k==='act')go=true;}},e=G.t+(ms||1e12);ctl=c;return hold(()=>go||G.t>e).then(()=>{if(ctl===c)ctl=null;});};
   await showShot('stool',700);await lighten(700);await wait(2000);hint(TOUCH?['Kulaklığa dokun.','Touch the headset.']:['Kulaklığa tıkla.','Click the headset.']);await any();noHint();await say('elliot',['Ruth’ın kulaklığı. Unutmuş...','Ruth’s headset. She’s left it...'],{keep:true,style:'shelf'});snd.headset();shot.name='stool.empty';await wait(900);
   await showShot('street',500);for(let i=0;i<5;i++){snd.step(0);await wait(300);}snd.scrape(1);snd.bell();snd.scene('door');snd.outside(1);await lighten(420);await wait(4200);await any(9000);
-  await dark(700);snd.outside(0);snd.shut();snd.scene('bar');bar.cx=60;bar.tilt=DOWN;work.on=true;work.shelf=true;work.items=[shelfThings];backToBar();await wait(500);snd.set();await lighten(500);await wait(1700);
+  await dark(700);snd.outside(0);snd.shut();snd.scene('bar');bar.cx=60;bar.tilt=DOWN;work.on=true;work.shelf=true;work.clear();backToBar();await wait(500);snd.set();await lighten(500);await wait(1700);
   // the counter: her glass, and the one nobody drank
   await lookUp(236);const own=bar.glasses.find(z=>z.x===182);if(own){bar.glasses=bar.glasses.filter(z=>z!==own);snd.set();redraw();}await wait(500);const z=bensGlass();if(z){hint(['Dolu kalan bardağı al.','Take the full glass.']);await tapFor(null,()=>[UNWANTED-9,146,UNWANTED+9,178],bar.has.paper?[{at:()=>[73+bar.paper,178,134+bar.paper,201],fn:async()=>{await E_(['Arthur’un o.','That’s Arthur’s.']);await quiet();await readPaper();if(!SAVE.saw_paper){SAVE.saw_paper=1;await E_(['Kolay olanı boş bırakmış.','He’s left the easy one blank.']);}}}]:[]);noHint();await pourAway(z);}
-  await lookDown(-96,900);work.on=true;work.items=[shelfThings];await wait(300);
+  await lookDown(-96,900);await wait(300);
   const name=DRINKS.find(q=>q.v===d)||DRINKS[0],low_=s=>s[0].toLocaleLowerCase('tr')+s.slice(1),woman=['Kadın, '+low_(name.t[0]),'Woman, '+name.t[1].toLowerCase()],two={balcin:['ballı cin','honey gin'],zencefil:['zencefilli rom','ginger rum'],naneli:['naneli viski','mint whiskey'],karisik:['adsız içki','drinks, no name']}[SAVE.n1_pair]||['içki','drinks'];
   await ledger([{t:['Arthur, koyu bira','Arthur, stout'],n:1,v:480},{t:['Arthur, fıstık','Arthur, peanuts'],n:1,v:200},{t:['Doyle, viski','Doyle, whiskey'],n:4,v:450},{t:['Genç çift, '+two[0],'Young couple, '+two[1]],n:2,v:650},{t:['Genç çift, limonata','Young couple, lemonade'],n:2,v:350},{t:woman,n:1,v:520,free:['ikram','on me']}],4130,4);
   SAVE.ledger_1=await writeNote([{t:['Sakin.','Quiet.'],v:'quiet'},{t:['Kulaklık unutuldu, rafta.','Headset left behind, on the shelf.'],v:'headset'},{t:['Kapı rendelenecek.','Plane the door.'],v:'door'}]);keepSave();await closeBook();snd.music('close',4);
-  bar.min=24*60+9;await wait(700);await phoneRings();hint(['Telefona bak.','Look at the phone.']);await tapFor(null,PHONE);noHint();
+  bar.min=24*60+9;await wait(700);await answerPhone(1);
   chat.msgs=[{t:['Geldi','He’s here'],me:true},{t:[':)',':)']},{t:['kapadın mı','closed up?'],gap:4}];chat.msgs[0].gap=16;await Promise.all([phoneUp(),lookUp(290)]);await pause(800);
   await el(['Kapadım. Sonda bir kadın geldi, acilde çalışıyormuş','Closed. A woman came in at the end, works on the emergency line']);await wait(700);await typing(1,1700);await typing(0,1900);await nora(['ne dedi','what did she say'],{think:900});await el(['Kedi anlattı','Told me about a cat']);await nora(['haha','haha'],{think:1100,read:900});await nora(['ne kedisi','what cat']);await el(['Adı Müdür. Dolabın arkasına girmiş','It’s called Manager. Got behind the wardrobe']);await nora(['çıkmış mı bari','did it get out at least']);await el(['Kendi çıkmış','Came out by itself']);await nora(['çıkar tabii. müdür sonuçta','course it did. it’s the manager']);
   await nora(['şemsiyeni aldın mı','got your umbrella?']);await el(['Aldım','Got it']);await nora(['almadın','you haven’t']);await el(['Şimdi aldım','Got it now']);await wait(300);
@@ -3819,7 +3862,7 @@ async function closing(){
   await nora(['iyi geceler el','night el'],{think:1300,read:2200});await phoneDown(true);await wait(400);
   // everything he did at the start, the other way round
   await cam(64,1300);hint(['Tabelayı çevir.','Turn the sign round.']);await tapFor(null,onWall(33,43,64,57));noHint();snd.page();await tween(card,'a',0,640);card.t=0;await wait(800);
-  await lookDown(10);hint(['Prizi kapat.','Switch the socket off.']);await tapFor(null,under_top(60,262,80,277),[{at:under_top(-151,259,-33,299),fn:later,low:1}]);noHint();snd.tick();bar.power=0;redraw();snd.music(null,.25);await wait(900);await lookUp(200);
+  await lookDown(10);hint(['Prizi kapat.','Switch the socket off.']);await tapFor(null,SWITCH);noHint();snd.tick();bar.power=0;redraw();snd.music(null,.25);await wait(900);await lookUp(200);
   for(const[i,x]of[[2,330],[1,200]]){await cam(x,800);if(i===2)hint(['Işıkları kapat.','Turn off the lights.']);await tapFor(null,lampAt(i));noHint();snd.lamp();await tween(bar.lamp,i,0,140);await wait(260);}
   await cam(64,1200);for(let i=0;i<3;i++){snd.step(0);await wait(420);}G.over.push(switchCard);switchCard.push=0;await tween(switchCard,'k',1,600);await wait(4600);await E_(['Neyse.','Anyway.']);await quiet();await wait(400);await any(5000);
   switchCard.push=1;snd.lamp();bar.lamp[0]=0;snd.hum(0);await wait(1500);await dark(900);G.over=[];switchCard.k=0;snd.scrape(1.1);await wait(500);snd.shut();snd.scene('outside');snd.rain(1,1);await wait(800);snd.keys();await wait(600);snd.lock(0);await wait(520);snd.lock(1);await wait(900);
