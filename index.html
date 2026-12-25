@@ -1231,7 +1231,7 @@ function onTopAt(a,b,u,v){return()=>[a+FX-UX,b,u+FX-UX,v];}
 const nosyAt=(X,Y)=>NOSY.find(q=>{if(q.on&&!q.on())return false;const[a,b,u,v]=q.at();return X>=a&&X<=u&&Y>=b&&Y<=v;})||null;
 // each has something to say, one thing after the other, and then keeps quiet for the night. (again: what he puts off, he puts off every time)
 const nosyLeft=q=>q.again||(q.said||0)<q.t.length;
-async function nosyDo(q){const k=q.said||0;snd.touch();if(!nosyLeft(q)){await wait(180);return;}q.said=k+1;await say('elliot',q.t[Math.min(k,q.t.length-1)],{keep:true,still:true});if(q.put)q.put();}
+async function nosyDo(q){const k=q.said||0;snd.touch();if(!nosyLeft(q)){await wait(180);return;}q.said=k+1;await say('elliot',q.t[Math.min(k,q.t.length-1)],{keep:true,still:true,till:1100+L(q.t[Math.min(k,q.t.length-1)]).length*70});if(q.put)q.put();}
 // what he is looking at just now: the thing under the mouse, or else the one nearest to the middle of the picture. It gets the orange line, as in the white room
 function nosyNear(){
   const sy=Math.round(eyeY());if(inp.mouse&&inp.x>=0){const q=nosyAt(inp.x+FX,inp.y+sy);return q&&nosyLeft(q)?q:null;}
@@ -1239,10 +1239,11 @@ function nosyNear(){
 }
 // a moment to look round without anything to do. Nothing goes on before he has: a while after he last looked at something or touched it, or when he
 // is down at the work top. ms given: just a pause in which he may look round, and which ends by itself
+// after that time, whatever the player looks at or touches meanwhile: what comes next (the phone) must not be kept waiting by it
 async function lookAbout(ms){
   const rest=ms||4200;roam.used=0;let e=ms?G.t+ms:Infinity,was=0,go=null,told=!!ms,taps=0,at_=0;const line={draw(){if(ctl!==c||box.full||!inp.mouse&&roam.used<=90)return;const q=nosyNear();if(q)edgeOf(q.id);}};G.over.push(line);
   const c={pan:1,down(x,y){go=nosyAt(x+FX,y+Math.round(eyeY()));if(!go&&!ms&&++taps>1)e=G.t;},key(k,d,r){if(!d||r||k!=='act')return;const q=roam.used-at_>90?nosyNear():null;if(q){go=q;at_=roam.used;}else if(!ms)e=G.t;}};
-  for(;;){ctl=c;await hold(()=>{if(roam.used!==was){was=roam.used;if(ms||was>90)e=Math.max(ms?e:0,G.t+rest);if(!told&&was>90){told=true;hint(['Eşyalara da dokunabilirsin.','You can touch things, too.']);}}return!!go||G.t>e||!ms&&eyeY()>DOWN-3;});if(!go)break;const q=go;go=null;ctl=null;if(!ms)noHint();await nosyDo(q);e=Math.max(ms?e:0,G.t+rest);}
+  for(;;){ctl=c;await hold(()=>{if(roam.used!==was){was=roam.used;if(!ms&&was>90)e=G.t+rest;if(!told&&was>90){told=true;hint(['Eşyalara da dokunabilirsin.','You can touch things, too.']);}}return!!go||G.t>e||!ms&&eyeY()>DOWN-3;});if(!go)break;const q=go;go=null;ctl=null;if(!ms)noHint();await nosyDo(q);if(!ms)e=G.t+rest;}
   if(ctl===c)ctl=null;noHint();G.over=G.over.filter(o=>o!==line);
 }
 // ---- they notice. Once each, and only in the middle of talking
@@ -1465,7 +1466,8 @@ const say=async(who,t,o={})=>{
   let go=false;const mine={pan:1,down(){if(!box.typed)box.n=1e4;else go=true;},key(k,d,rep){if(d&&!rep&&(k==='act'||k==='down'||k==='right')){if(!box.typed)box.n=1e4;else go=true;}}};
   if(!o.auto)ctl=mine;
   await hold(()=>box.typed);if(g&&g.talk)g.talk.done=true;if(who==='elliot'&&G.scene===barScene&&!o.keep){const l=guest(bar.last);if(l&&!l.talk)l.hears();}
-  if(o.auto)await wait(o.auto);else await hold(()=>go);
+  // o.till: it goes by itself after a while, for what he only says to himself
+  if(o.auto)await wait(o.auto);else{const end=o.till?G.t+o.till:Infinity;await hold(()=>go||G.t>=end);}
   if(g)g.talk=null;if(ctl===mine)ctl=null;box.full='';box.lines=[];box.who=null;if(o.after)await wait(o.after);
 };
 function talkFrame(dt){
@@ -2607,12 +2609,12 @@ async function makeHoneyGin(a={}){
 }
 async function makeLemonade(a={}){
   const o=Object.assign({},NEEDS.limonata,a);clearMat();const b=bench;b.kind='jug';b.vx=-58;b.g={h:104,a:31,b:34,ry:7,base:7,jug:1,layers:[{c:'su',v:.58}],mixed:'ade',stirred:0};
-  b.things=onLedge(o.got.filter(q=>q!=='su'&&q!=='uzun').concat(AT_HAND.limonata),4,130);b.vessel=()=>{shadowOn(b.X()+12,FOOT-1,48,8);leanGlass(b.X(),FOOT-b.g.h,0,b.g);};o.over=()=>b.out_;b.out_=false;b.halves=0;b.juiced=false;
-  await toMat();await atMat(Object.assign(o,{finish:()=>fillTwo()}),async q=>{
+  b.things=onLedge(o.got.filter(q=>q!=='su'&&q!=='uzun').concat(AT_HAND.limonata),4,130);b.vessel=()=>{shadowOn(b.X()+12,FOOT-1,48,8);leanGlass(b.X(),FOOT-b.g.h,0,b.g);};o.over=()=>b.out_;b.out_=false;b.halves=0;b.juiced=false;let ice0=0;
+  await toMat();await atMat(Object.assign(o,{finish:()=>{ice0=b.ice||0;return fillTwo();}}),async q=>{
     if(q==='limon'){if(b.juiced)await mutter(['Yeter bu kadar.','That’s enough.'],900);else{await cutLemon();await juiceIt();}}
     else if(q==='seker')await addSugar();else if(q==='kasik')await stirIt();else if(q==='buz')await dropIce();
     else await anyAct(q);});
-  const i=b.in,n=i.seker||0;return{k:!(i.limon>.5)?'sulu':n<2?'kismis':(i.kar||0)<.45?'dipte':n>6?'recel':'tam',in:i,cups:b.cups,ice:b.ice};
+  const i=b.in,n=i.seker||0;return{k:!(i.limon>.5)?'sulu':n<2?'kismis':(i.kar||0)<.45?'dipte':n>=6?'recel':n>=4?'tatli':'tam',in:i,cups:b.cups,ice:b.ice,ice0};
 }
 
 // ---- the steps, down the left side while his hands are free: what is done, what comes next
@@ -2649,6 +2651,10 @@ const ODD={
     fistik:[['d',['Kaşık da ver bari.','You could at least give me a spoon.']],['e',['Fıstık o.','They’re peanuts.']],['d',['Köpeğe veriyorum ben bunu. O da yemiyor.','I give these to the dog. He won’t eat them either.']]],
     kahve:[['d',['Beni ayıltmaya mı çalışıyorsun?','Are you trying to sober me up?']],['e',['Daha içmedin ki.','You haven’t had anything yet.']],['d',['Önlem almışsın.','You’re taking precautions.']]],
     bitter:[['d',['Öksürük şurubu bu.','This is cough syrup.']],['e',['Değil.','It isn’t.']],['d',['Öksürüğüm geçti ama.','My cough’s gone, though.']]],
+    seker:[['d',['Dibinde şeker var. Viski ağladı mı da avuttun?','There’s sugar at the bottom. Was the whiskey crying?']],['e',['Yok.','No.']],['d',['Ağlasın biraz.','Let it cry a bit.']]],
+    bal:[['d',['Elim bardağa yapıştı.','My hand’s stuck to the glass.']],['e',['Bal kattım.','I put honey in it.']],['d',['Kaçmayayım diye mi?','To keep me from getting away?']]],
+    limon:[['d',['Limon sıkmışsın. Balık nerede?','You’ve squeezed lemon on it. Where’s the fish?']],['e',['Balık yok.','There’s no fish.']],['d',['Balıkla getir o zaman.','Bring it back when there is.']]],
+    nane:[['d',['Viskinin bahçesi olmuş.','The whiskey’s got a garden.']],['e',['Nane kattım.','I put mint in it.']],['d',['Sulamayı unutma.','Don’t forget to water it.']]],
     su:[['d',['Elliot, bu su.','Elliot, this is water.']],['e',['Arabayla geldin.','You drove.']],['d',['Arabaya da su koyuyorum. Bana viski koy.','I put water in the car. Put whiskey in me.']]],
     sade:[['d',['Bunun viskisi nerede?','Where’s the whiskey in this?']],['e',['Rafta.','On the shelf.']],['d',['Gidip alayım mı?','Shall I go and get it?']]],
     tuhaf:[['d',['Buna bir ad koydun mu?','Have you given this a name?']],['e',['Koymadım.','No.']],['d',['Koyma. Sonra arayan olur.','Don’t. Somebody might come asking for it.']]]},
@@ -2657,11 +2663,16 @@ const ODD={
     fistik:[['b',['Dibinde bir şey var.','There’s something at the bottom.']],['s',['Fıstık o.','It’s a peanut.']],['b',['Yemek de yemiş olduk.','So that’s dinner done.']]],
     kahve:[['s',['Uyusam mı, uyanık mı kalsam?','Do I sleep or stay awake?']],['b',['Ben hep öyleyim.','I’m always like that.']]],
     bitter:[['s',['Yüzün değişti.','Your face changed.']],['b',['Yok. Yüzüm böyle.','No. This is my face.']],['s',['Demin değildi.','It wasn’t a minute ago.']]],
+    seker:[['s',['Şekerle susturmuşlar bunu.','They’ve kept it quiet with sugar.']],['b',['Ne diyordu?','What was it saying?']],['s',['Bilmem. Susturmuşlar.','I don’t know. They kept it quiet.']]],
+    nane:[['b',['Yaprak süs müydü?','Was the leaf for decoration?']],['s',['Süstü.','It was.']],['b',['Yuttum.','I’ve swallowed it.']]],
+    limon:[['s',['Limon sonradan gelmiş gibi.','It’s as if the lemon turned up late.']],['b',['Geç gelince öyle oluyor. Yer bulamıyorsun.','That’s what happens. You can’t find a seat.']]],
     su:[['s',['Su bu.','This is water.']],['b',['Fazla karar gerektirmiyor.','It isn’t too much of a decision.']],['s',['Doğru. Ben istedim.','True. I asked for it.']]],
     sade:[['b',['Bunda alkol yok galiba.','I don’t think there’s any alcohol in this.']],['s',['Yarın hatırlarız o zaman.','Then we’ll remember it tomorrow.']],['b',['Ben zaten hatırlardım.','I’d have remembered anyway.']]],
     tuhaf:[['s',['Bu kitapta var mı?','Is this in the book?']],['e',['Yok.','No.']],['b',['Adı ne?','What’s it called?']],['e',['Adı da yok.','It hasn’t got a name.']],['s',['Bizim gibi yani. İlk defa.','Like us, then. First time out.']]]},
   lemon:{
     '*':[['s',['Limonata sarı olmuyor muydu?','Isn’t lemonade meant to be yellow?']],['e',['İçinde limon var.','There’s lemon in it.']],['s',['Başka ne var?','What else is there?']],['e',['Limon olmayanlar.','Things that aren’t lemon.']]],
+    bal:[['s',['Arı da uğramış buna.','A bee’s been at this.']],['e',['Bal kattım.','I put honey in it.']],['s',['Sade seviyorum ben. Arısız.','I like it plain. No bees.']]],
+    nane:[['s',['Nane. Fikir güzel.','Mint. It’s a nice idea.']],['b',['Tadı da güzel.','It tastes nice, too.']],['s',['Fikri bir dahakine içeriz.','We’ll drink the idea next time.']]],
     su:[['s',['Su bu.','This is water.']],['e',['Limonatanın yarısı.','That’s half a lemonade.']],['s',['Öbür yarısını da alabilir miyiz?','Could we have the other half too?']]],
     fistik:[['s',['Bunda fıstık var.','There are peanuts in this.']],['b',['Limonatada olmaz mı?','Don’t they go in lemonade?']],['s',['Olmaz.','They don’t.']],['b',['Bilmiyordum.','I didn’t know.']]]},
   ruth:{
@@ -2669,6 +2680,10 @@ const ODD={
     fistik:[['r',['Fıstığa alerjim yok. Siz sormadınız ama.','I’m not allergic to peanuts. You didn’t ask, though.']],['e',['Sormam lazımdı.','I should have.']],['r',['Haftada bir kişi arıyor bunun için.','We get one call a week for that.']]],
     kahve:[['r',['Gece vardiyasında böyle şeyler içen biri vardı.','There was somebody on nights who drank things like this.']],['e',['Ne oldu?','What happened?']],['r',['Sabaha geçti.','Moved to mornings.']]],
     bitter:[['r',['Üç damla yazmıyor mu kitapta?','Doesn’t the book say three drops?']],['e',['Yazıyor.','It does.']],['r',['Dördüncüden sonra saymamışsınız.','You stopped counting after the fourth.']]],
+    seker:[['r',['Tatlı bu. Elinizi tutan olmamış.','It’s sweet. Nobody was there to stop you.']]],
+    bal:[['r',['Bal da koymuşsunuz. Kötü günüm mü belli oluyor?','You’ve put honey in it. Does it show, the sort of day I’ve had?']]],
+    limon:[['r',['Limon sıkmışsınız. Boğazım için herhalde.','You’ve squeezed lemon in it. For my throat, I suppose.']],['e',['Evet.','Yes.']],['r',['Sağ olun. Boğazım iyi.','Thank you. My throat’s fine.']]],
+    nane:[['r',['Yaprak kendi düşmüş gibi duruyor.','The leaf looks as if it fell in.']],['e',['Ben koydum.','I put it there.']],['r',['Düştü deseydiniz içerdim.','If you’d said it fell, I’d have drunk it.']]],
     su:[['r',['Su. En güvenlisi.','Water. The safest thing.']],['e',['Değiştireyim.','I’ll change it.']],['r',['Zahmet olmazsa.','If it’s no trouble.']]],
     tuhaf:[['r',['Bunu bana mı yaptınız?','Did you make this for me?']],['e',['Elim kaydı.','My hand slipped.']],['r',['Birkaç kere kaymış.','It slipped a few times.']]]}};
 async function saysOdd(who,r){const t=ODD[who],l=t[r.odd]||t.tuhaf||t['*'],W={a:'arthur',d:'doyle',s:'sophie',b:'ben',r:'ruth',e:'elliot'};SAVE.n1_odd=(SAVE.n1_odd||0)+1;for(const[w,x]of l)await say(W[w],x);await quiet();}
@@ -2677,18 +2692,20 @@ async function orderStout(){
   const a=seat('arthur',{aim:'down'}),A=(t,o)=>say('arthur',t,o);a.auto=false;await wait(500);a.gaze('me');
   await E_(['Her zamankinden mi?','The usual?']);await A(['Başka bir şey içtiğimi gördün mü?','Have you ever seen me drink anything else?']);await E_(['Bir kere su içtin.','You had water once.']);a.gaze('down');await A(['Hastaydım o gün.','I was ill that day.']);await quiet();await wait(300);
   const ask=turnedAway(async S_=>{await S_('elliot',['Bira mıydı?','Was it a stout?']);await S_('arthur',['Evet. Yıllardır.','Yes. For years.']);});let r;
-  for(let bad=0;;){
+  for(let bad=0,had='';;had=cameAs(r)){
     r=await makeOne('bira',{who:['arthur'],ask});if(r.right)break;bad++;const g=putOn(r,52+MOVED.arthur,182);
     await lookUp(104);await handOver(g);await wait(400);a.gaze('down');await wait(500);a.gaze('me');
     if(bad===1&&r.odd){await saysOdd('arthur',r);await E_(['Bira koyayım.','I’ll pour you a stout.']);await quiet();await wait(250);await takeAway(g);continue;}
+    if(bad===1&&wrongLines('arthur',r)){await sayAll(wrongLines('arthur',r));await quiet();await wait(250);await takeAway(g);continue;}
     if(bad===1){await A(['Bu bira değil.','This isn’t a stout.']);await E_(['Değil mi?','Isn’t it?']);await A(['Köpüğü yok. Yenisini koysana.','There’s no head on it. Pour me another.']);await quiet();await wait(250);await takeAway(g);continue;}
-    await A(['Bu da değil.','Nor is this.']);a.gaze('down');await wait(700);a.gaze('me');await A(['Neyse, dursun.','Never mind, leave it.']);await E_(['Değiştireyim.','I’ll change it.']);await A(['Dursun. Yarın bira içerim.','Leave it. I’ll have a stout tomorrow.']);await quiet();await wait(500);a.gaze('down');a.auto=true;return r;
+    await A(had===cameAs(r)?['Deminki geri gelmiş.','The last one’s come back.']:['Bu da değil.','Nor is this.']);a.gaze('down');await wait(700);a.gaze('me');await A(['Neyse, dursun.','Never mind, leave it.']);await E_(['Değiştireyim.','I’ll change it.']);await A(['Dursun. Yarın bira içerim.','Leave it. I’ll have a stout tomorrow.']);await quiet();await wait(500);a.gaze('down');a.auto=true;return r;
   }
   await lookUp(104);{const lv=clamp(r.v,.25,1);await handOver(Object.assign(spot('arthur'),{lv,liq:'stout',foam:1}),()=>seat('arthur',{mode:'glass',liq:'stout',lv}));}await wait(300);a.gaze('me');if(r.k==='oldu')a.nodOnce();else a.lift(16);await wait(500);
   if(r.k==='oldu')await A(['Oldu bu.','That’ll do.']);
   if(r.k==='tasti')await A(['Acelen mi var?','In a hurry?']);
   if(r.k==='kopuk'){await A(['Bunun yarısı köpük.','Half of this is foam.']);await E_(['Öbür yarısı bira.','The other half’s beer.']);}
-  if(r.k==='yarim')await A(['Gerisi sonra mı geliyor?','Is the rest coming later?']);
+  const short=(r.flaws||[]).includes('dip');if(r.k==='yarim'&&!short)await A(['Gerisi sonra mı geliyor?','Is the rest coming later?']);
+  await saysRest(r,'arthur',r.k!=='oldu'&&!(r.k==='yarim'&&short));
   await quiet();await wait(300);a.sip(Math.max(.1,a.lv-.16));await wait(3400);a.gaze('down');a.auto=true;return r;
 }
 // ---- Doyle, whiskey, four times. The bottle is a little harder to stop each time; nobody says which one it is
@@ -2697,16 +2714,23 @@ async function doyleDrinks(){const d=guest('doyle'),g=doyleGlass(),a=d.auto;if(!
 async function doylePushes(){const d=guest('doyle');let g=doyleGlass();if(!g){g=Object.assign(spot('doyle',18),{of:'doyle',lv:0,cup:'kisa',liq:'amber'});bar.glasses.push(g);redraw();}g.lv=0;await d.pushes(g);}
 // n: which one it is tonight. From the word to the glass in front of him, with what he says to it
 async function pourDoyle(n){
-  const d=guest('doyle'),D=(t,o)=>say('doyle',t,o);let r,bad=0,glass=null;d.auto=false;
-  for(;;){
+  const d=guest('doyle'),D=(t,o)=>say('doyle',t,o);let r,bad=0,glass=null,had='';d.auto=false;
+  for(;;had=cameAs(r)){
     r=await makeOne('viski',{n,again:n>1&&!!shelf.whiskey,who:['doyle'],ask:turnedAway(async S_=>{await S_('elliot',['Ne demiştin?','What was it?']);await S_('doyle',['Viski. Küçük.','Whiskey. Small.']);})});
     const right=r.right&&r.k!=='yanlis';bar.glasses=bar.glasses.filter(q=>q.of!=='doyle');glass=putOn(r,spot('doyle').x,PLACE.doyle[1]);glass.of='doyle';
     await lookUp(64);await handOver(glass);await wait(250);if(right){shelf.whiskey=1;break;}
     bad++;d.lift(16);if(bad===1&&r.odd){await saysOdd('doyle',r);await D(['Değiştir hadi.','Go on, change it.']);await quiet();await takeAway(glass);continue;}
+    if(bad===1&&wrongLines('doyle',r)){await sayAll(wrongLines('doyle',r));await quiet();await takeAway(glass);continue;}
     if(bad===1){await D(['Viski demiştim ben.','I said whiskey.']);await E_(['Bu ne?','What’s this?']);await D(['Sen koydun, ben ne bileyim. Değiştir hadi.','You poured it, how should I know? Go on, change it.']);await quiet();await takeAway(glass);continue;}
-    await D(['Bu da viski değil.','This isn’t whiskey either.']);await E_(['Değil.','No.']);await D(['Neyse, dursun. Boşa gitmesin.','Never mind, leave it. Shame to waste it.']);await quiet();break;
+    await D(had===cameAs(r)?['Yine aynı yere geldik.','We’re back where we were.']:['Bu da viski değil.','This isn’t whiskey either.']);await E_(['Değil.','No.']);await D(['Neyse, dursun. Boşa gitmesin.','Never mind, leave it. Shame to waste it.']);await quiet();break;
   }
-  if(bad>1||n>1)d.nodOnce();else{d.gaze('down');await wait(500);d.gaze('me');if(r.k==='tam')await D(['Memur gibi koyuyorsun. Tam çizgisinde.','You pour like a civil servant. Right on the line.']);if(r.k==='az')await D(['Küçük dedim de, bu kadar değil.','I said small. Not this small.']);if(r.k==='fazla')await D(['Eyvallah. Küçüğün büyüğü olmuş bu.','Cheers. That’s a large small.']);await quiet();}
+  const f=r.flaws||[],drop=f.includes('damla'),full=f.includes('dolu');
+  // the second he asked for as a half, the third goes on yesterday, the fourth is for the road
+  const later=[null,null,{az:['Yarım dedim, yarım koydun. Herkes yapmıyor bunu.','I said half and you poured half. Not everybody does.'],tam:['Yarımın büyüğü bu.','That’s a big half.'],fazla:['Yarımı buysa bütününü görmeyeyim.','If that’s a half, don’t show me a whole one.']},
+    {az:['Dünkü bundan fazlaydı.','Yesterday’s was bigger.'],fazla:['Önceki günü de katmışsın buna.','You’ve put the day before in as well.']},{az:['Yol uzun, bu kısa.','It’s a long road and a short drink.'],fazla:['Bununla eve iki kere gidilir.','That’d get me home twice.']}][n];
+  if(bad>1)d.nodOnce();else if(n>1){d.gaze('down');await wait(350);d.gaze('me');const t=drop?['Bardağın dibini boyamışsın.','You’ve painted the bottom of the glass.']:later&&later[r.k];if(t){await D(t);await quiet();}else d.nodOnce();}
+  else if(drop||full){d.gaze('down');await wait(500);d.gaze('me');await D(drop?['Bardağı güzel yıkamışsın. Viskisi nerede?','You’ve washed the glass nicely. Where’s the whiskey?']:['Küçük dedim. Sen bunu büyütüp getirmişsin.','I said small. You’ve raised it and brought it back grown up.']);await quiet();}
+  else{d.gaze('down');await wait(500);d.gaze('me');if(r.k==='tam')await D(['Memur gibi koyuyorsun. Tam çizgisinde.','You pour like a civil servant. Right on the line.']);if(r.k==='az')await D(['Küçük dedim de, bu kadar değil.','I said small. Not this small.']);if(r.k==='fazla')await D(['Eyvallah. Küçüğün büyüğü olmuş bu.','Cheers. That’s a large small.']);await quiet();}
   await wait(600);return r;
 }
 async function doyleOrders(){const d=guest('doyle');d.auto=false;await E_(['Viski mi?','Whiskey?']);await say('doyle',['Küçük olsun. Arabayla geldim.','Make it a small one. I drove.']);}
@@ -2730,9 +2754,11 @@ async function orderForTwo(){
   await lookUp(282);const g1=putOn(r,spot('sophie').x,PLACE.sophie[1],0),g2=putOn(r,spot('ben').x,PLACE.ben[1],1);bar.glasses=bar.glasses.filter(z=>z.x<200);await handOver(g1);await handOver(g2,null,{n:8});await wait(400);
   const sipped=async()=>{await wait(200);await Promise.all([s.drinks(g1,Math.max(.06,g1.lv-.16)),wait(420).then(()=>b.drinks(g2,Math.max(.06,g2.lv-.16)))]);s.gaze('me');b.gaze('me');await wait(500);};
   if(r.odd){s.gaze('down');b.gaze('down');await wait(700);s.gaze('me');b.gaze('left');await sipped();await saysOdd('pair',r);}
+  else if(!NEEDS[r.id].two&&wrongLines('pair',r)){s.gaze('down');b.gaze('down');await wait(700);await sipped();await sayAll(wrongLines('pair',r));await quiet();}
   else if(!NEEDS[r.id].two){s.gaze('down');b.gaze('down');await wait(700);s.gaze('me');await S_(['Biz bunu mu istedik?','Is this what we asked for?']);await E_(['Bir şey istemediniz ki.','You didn’t ask for anything.']);b.gaze('left');await S_(['Doğru. Bizim suçumuz.','True. That’s our fault.']);await quiet();await sipped();}
   else await sipped();
   if(r.odd){s.gaze('right');s.smile(24);}
+  else if(r.k==='tam'&&NEEDS[r.id].two&&restOf(r).length){await saysRest(r,'pair',false);b.gaze('left');await B(['Ben yine de bitiririm.','I’ll finish mine anyway.']);s.gaze('right');s.smile(20);}
   else if(r.k==='tam'&&!r.book&&NEEDS[r.id].two){await S_(['Güzel. Tam olmamış ama güzel.','It’s nice. Not quite there, but nice.']);b.gaze('left');await B(['Ben yine de bitiririm.','I’ll finish mine anyway.']);s.gaze('right');s.smile(20);}
   else if(r.id==='balcin'){
     if(r.k==='tam'){await S_(['Adı ne bunun?','What’s it called?']);await E_(['Ballı cin.','Honey gin.']);await S_(['Ben bunu aklımda tutamam. Bir daha gelmemiz lazım.','I won’t remember that. We’ll have to come again.']);await quiet();b.gaze('left');await wait(1500);await B(['Olur.','All right.']);s.gaze('right');s.smile(24);}
@@ -2742,7 +2768,7 @@ async function orderForTwo(){
     if(r.k==='dipte'){s.gaze('down');await S_(['Balı dibinde bunun.','The honey’s all at the bottom.']);await B(['Sona saklamış.','It’s saving it for last.']);}
     if(r.k==='sert'){b.lift(18);await B(['Karar verdim.','I’ve decided.']);s.gaze('right');await S_(['Neye?','On what?']);await B(['Yavaş içmeye.','To drink slowly.']);}
   }
-  if(r.id==='zencefil'){
+  if(r.id==='zencefil'&&!(r.flaws||[]).includes('azgazoz')){
     if(r.k==='hizli'){await E_(['İki renk olacaktı bu.','That was meant to be two colours.']);await B(['Söylemeseydin bilmezdik.','We wouldn’t have known if you hadn’t said.']);await S_(['Şimdi biliyoruz.','Now we do.']);}
     else{b.lift(18);await B(['Burnuma kaçtı.','It went up my nose.']);s.gaze('right');await S_(['İyi misin?','Are you all right?']);b.gaze('left');await B(['Çok iyiyim.','I’m very well.']);await quiet();b.gaze('down');await wait(900);b.lift(18);b.gaze('left');await B(['Yine kaçtı.','It’s done it again.']);await S_(['Bırak istersen.','Leave it, if you like.']);await B(['Yok. Ben bunu her gün içerim.','No. I could drink this every day.']);s.smile(20);}
   }
@@ -2751,6 +2777,7 @@ async function orderForTwo(){
     if(r.k==='az'){b.gaze('down');await wait(500);b.gaze('me');await B(['Yaprak burada, nane nerede?','The leaf’s here. Where’s the mint?']);}
     if(r.k==='tam'){b.gaze('down');await wait(500);await B(['Bunun içinde yaprak var.','There’s a leaf in this.']);s.gaze('right');await S_(['Onu bilerek koydu.','That’s there on purpose.']);b.gaze('me');await B(['Bilerek mi?','On purpose?']);await E_(['Bilerek.','On purpose.']);await B(['Tamam o zaman.','That’s all right, then.']);s.smile(20);}
   }
+  if(NEEDS[r.id].two&&r.k!=='tam')await saysRest(r,'pair',true);
   SAVE.n1_pair=r.odd?'karisik':r.id;SAVE.n1_look=(({cup,liq,mint})=>({cup,liq,mint}))(g1);await quiet();await wait(900);s.auto=b.auto=true;return r;
 }
 // ---- the last two lemonades
@@ -2758,24 +2785,163 @@ async function orderLemonade(){
   const s=seat('sophie',{mode:'lap',aim:'me'}),b=seat('ben',{mode:'lap',aim:'left'}),S_=(t,o)=>say('sophie',t,o),B=(t,o)=>say('ben',t,o);s.auto=b.auto=false;await wait(500);
   await S_(['Kalkmadan iki limonata alabilir miyiz?','Could we get two lemonades before we go?']);await E_(['Tabii.','Sure.']);await quiet();await wait(200);
   const ask=turnedAway(async T_=>{await T_('elliot',['Limonata mıydı?','Was it lemonade?']);await T_('sophie',['Limonata.','Lemonade.']);});let r;
-  for(let bad=0;;){
+  for(let bad=0,had='';;had=cameAs(r)){
     r=await makeOne('limonata',{who:['sophie','ben'],two:1,ask});if(r.right)break;bad++;const l=[putOn(r,spot('sophie').x,PLACE.sophie[1],0),putOn(r,spot('ben').x,PLACE.ben[1],1)];
     await lookUp(282);bar.glasses=bar.glasses.filter(z=>z.x<200);for(const g of l)await handOver(g,null,{n:8});s.gaze('down');b.gaze('down');await wait(800);s.gaze('me');b.gaze('me');
     if(bad===1&&r.odd){await saysOdd('lemon',r);await S_(['Limonata olsun, olur mu?','Could it be lemonade?']);await quiet();await takeAway(l);continue;}
+    if(bad===1&&wrongLines('lemon',r)){await sayAll(wrongLines('lemon',r));await S_(['Limonata olsun, olur mu?','Could it be lemonade?']);await quiet();await takeAway(l);continue;}
     if(bad===1){await S_(['Bu limonata değil galiba.','I don’t think this is lemonade.']);await E_(['Galiba.','I don’t think so either.']);await S_(['Limonata olsun, olur mu?','Could it be lemonade?']);await quiet();await takeAway(l);continue;}
-    await S_(['Neyse, dursun.','Never mind, leave it.']);s.gaze('right');b.gaze('left');await B(['Adı limonata olsun bunun.','Let’s call this one lemonade.']);await S_(['Olsun bakalım.','Let’s see, then.']);await quiet();await wait(700);
+    if(had===cameAs(r))await S_(['Deminki gitmemiş, dolaşıp gelmiş.','The last one didn’t leave. It just went round the block.']);await S_(['Neyse, dursun.','Never mind, leave it.']);s.gaze('right');b.gaze('left');await B(['Adı limonata olsun bunun.','Let’s call this one lemonade.']);await S_(['Olsun bakalım.','Let’s see, then.']);await quiet();await wait(700);
     s.gaze('me');await S_(['Bir tane istemiştim.','I only asked for one.']);await E_(['Pardon. İki duydum.','Sorry. I heard two.'],{lead:350});s.gaze('right');await S_(['Olsun, o içer.','That’s fine, he’ll have it.']);b.gaze('me');await B(['Yok, ben böyle iyiyim.','No, I’m all right like this.']);await quiet();await wait(700);s.auto=b.auto=true;return r;
   }
   const[p,q]=r.cups||[.7,.7],liq=r.k==='sulu'?'water':'lemon';
   await lookUp(282);bar.glasses=bar.glasses.filter(z=>z.x<200);{const lv=Math.max(.12,p),t={mode:'glass',liq,lv};await handOver(Object.assign(spot('sophie'),{lv,liq,ice:true}),()=>seat('sophie',t));}await handOver({x:UNWANTED,y:148,h:28,lv:q,liq},null,{n:8});await wait(300);
   s.gaze('down');await wait(700);s.gaze('right');await wait(600);s.gaze('me');await S_(['Bir tane istemiştim.','I only asked for one.']);await E_(['Pardon. İki duydum.','Sorry. I heard two.'],{lead:350});s.gaze('right');await S_(['Olsun, o içer.','That’s fine, he’ll have it.']);b.gaze('me');await B(['Yok, ben böyle iyiyim.','No, I’m all right like this.']);await quiet();await wait(300);s.gaze('me');s.sip(Math.max(.08,s.lv-.34));await wait(3600);
+  const lf=r.flaws||[],sis=async()=>{await S_(['Kim yazmış?','Who wrote that?']);await E_(['Kardeşim.','My sister.']);};
+  if(r.k==='tatli'){s.lift(14);await S_(['Dişim sızladı.','That got my tooth.']);await E_(['Kitapta “kısma” yazıyor.','The book says not to skimp.']);await S_(['Kısmamışsın.','You didn’t.']);await sis();await S_(['Şekeri seviyormuş.','She must have loved sugar.']);await E_(['Seviyor.','She loves it.'],{lead:300});}
   if(r.k==='tam'){await S_(r.book?['Şekeri tam olmuş.','The sugar’s just right.']:['Güzel. Tam olmamış ama güzel. Şekeri iyi.','It’s nice. Not quite there, but nice. The sugar’s good.']);await E_(['Kitapta “kısma” yazıyor.','The book says not to skimp.']);await S_(['Kim yazmış?','Who wrote that?']);await E_(['Kardeşim.','My sister.']);await S_(['Haklıymış.','She was right.']);}
-  if(r.k==='kismis'){s.lift(14);await S_(['Ekşi ama... iyi ekşi.','Sour, but... good sour.']);await E_(['Kısmışım.','I skimped.']);await S_(['Neyi?','On what?']);await E_(['Şekeri. Kitapta “kısma” yazıyor.','The sugar. The book says not to.']);await S_(['Kim yazmış?','Who wrote that?']);await E_(['Kardeşim.','My sister.']);await S_(['Haklıymış.','She was right.']);}
+  if(r.k==='kismis'&&lf.includes('sekersiz')){s.lift(14);await S_(['Bunda şeker yok. Hiç yok.','There’s no sugar in this. None at all.']);await E_(['Kitapta “kısma” yazıyor bir de.','And the book says not to skimp.']);await S_(['Kısmamışsın zaten. Koymamışsın.','You didn’t skimp. You left it out.']);await sis();await S_(['Haklıymış.','She was right.']);}
+  else if(r.k==='kismis'){s.lift(14);await S_(['Ekşi ama... iyi ekşi.','Sour, but... good sour.']);await E_(['Kısmışım.','I skimped.']);await S_(['Neyi?','On what?']);await E_(['Şekeri. Kitapta “kısma” yazıyor.','The sugar. The book says not to.']);await S_(['Kim yazmış?','Who wrote that?']);await E_(['Kardeşim.','My sister.']);await S_(['Haklıymış.','She was right.']);}
   if(r.k==='dipte'){s.gaze('down');await S_(['Dibine doğru güzelleşiyor.','It gets better towards the bottom.']);await E_(['Karıştırmadım galiba.','I don’t think I stirred it.']);}
   if(r.k==='sulu')await S_(['Limonun haberi var mı bundan?','Does the lemon know about this?']);
   if(r.k==='recel'){await S_(['Kaşık var mı?','Have you got a spoon?']);await E_(['Niye?','Why?']);await S_(['Yiyeceğim bunu.','I’m going to eat it.']);}
+  await saysRest(Object.assign({},r,{flaws:lf.filter(z=>!(r.k==='kismis'&&z==='sekersiz'))}),'lemon',true);
   await quiet();await wait(700);s.auto=b.auto=true;return r;
 }
+
+// ---------------------------------------------------------------- what they say to the glass in front of them. Three things decide it: what was asked for and
+// what came instead (WRONG), what is the matter with the right one (flawsOf, TASTE), and what went into it that does not belong (ODD, 48_serve.js)
+// a, d, s, b, r, e: who says it
+const VOICE={a:'arthur',d:'doyle',s:'sophie',b:'ben',r:'ruth',e:'elliot'};
+const sayAll=async l=>{for(const[w,t,o]of l){const p=guest(VOICE[w]);if(p&&w!=='e')p.gaze('me');await say(VOICE[w],t,o);}};
+// everything that is wrong with it, the worst first. r.k stays what it was: the one thing the older lines answer to
+function flawsOf(id,r){
+  const b=bench,g=b.pair?b.pair[0]:b.g||{},i=(b.pair?g.in:b.in)||{},v=n=>i[n]||0,ice=(b.pair?g.ice:b.ice)||0,cup=r.cups?r.cups[0]:r.v,f=[],is=(c,n)=>{if(c)f.push(n);};
+  if(id==='bira'){is(r.spill>.12,'tasti');is(r.v<.3,'dip');is(r.v>=.3&&r.v<.6,'yarim');is(r.head>21,'kopuk');}
+  if(id==='viski'){is(r.v<.1,'damla');is(r.v>.75,'dolu');}
+  if(id==='limonata'){is(!(v('limon')>.5),'sulu');is(v('seker')<1,'sekersiz');is(v('seker')===1,'kismis');is(v('seker')>=6,'recel');is(v('seker')>=4&&v('seker')<6,'tatli');is(v('seker')>=2&&v('kar')<.45,'dipte');is(!ice,'buzsuz');is(cup<.45,'yarim');is((r.ice0||0)>=4,'cokbuz');}
+  if(id==='balcin'){is(!(v('bal')>.035),'balsiz');is(!(v('limon')>.3),'limonsuz');is(v('cin')<.02,'cinsiz');is(!ice,'ilik');is((b.shaken||0)<.45&&v('bal')>.035,'dipte');is(v('cin')>.66,'sert');is(v('cin')>=.02&&v('cin')<.14,'hafif');is(v('bal')>.2,'cokbal');is(v('limon')>1.2,'eksi');is(cup<.3,'yarim');}
+  if(id==='zencefil'){is(r.k==='hizli','hizli');is(v('rom')>.38,'cokrom');is(v('rom')<.1,'azrom');is(v('gazoz')<.38,'azgazoz');is(!ice,'buzsuz');}
+  if(id==='naneli'){is(r.k==='cok','cok');is(r.k==='az','az');is(v('seker')<1,'sekersiz');is(v('seker')>=3,'tatli');is(v('viski')>.58,'sert');is(v('viski')<.22,'hafif');is(!ice,'buzsuz');}
+  if(id==='balli'){is(!(v('bal')>.062),'balsiz');is(r.k==='dipte','dipte');is(v('brendi')>.42,'sert');is(v('brendi')<.13,'hafif');is(v('bal')>.2,'cokbal');is(r.v<.5,'susuz');}
+  if(id==='kahve'){is(r.k==='tabak','tabak');is(r.k==='yarim','yarim');is(v('rom')>.38,'cokrom');is(v('rom')<.1,'azrom');}
+  if(id==='duble'){is(r.v<.44,'az');is(r.v>.74,'cok');is(!ice,'buzsuz');}
+  if(id==='bitter'){is(v('bitter')>=4,'cok');is(v('bitter')<3,'az');is(v('soda')<.3,'sodasiz');}
+  return f;
+}
+// by the drink, and by what is the matter with it. 'x.' in front: said when something else has been said already
+const TASTE={
+  bira:{
+    dip:[['a',['Dünden kalan mı bu?','Is this what was left from yesterday?']]],
+    'x.dip':[['a',['Tezgah benden çok içmiş.','The counter’s had more than I have.']]],'x.yarim':[['a',['Yarısı dışarıda kalmış.','Half of it stayed outside.']]],'x.kopuk':[['a',['Kalanı da köpük.','And what’s left is foam.']]]},
+  balcin:{
+    cinsiz:[['b',['Hiç çarpmadı.','It hasn’t gone to my head at all.']],['s',['Daha bir yudum aldın.','You’ve had one sip.']],['b',['İkincisi de çarpmaz bu.','The second won’t either.']]],
+    hafif:[['s',['Cin uğramış buna. Oturmamış.','The gin dropped by. It didn’t sit down.']]],
+    cokbal:[['s',['Dudağım dudağıma yapıştı.','My lips have stuck together.']],['b',['Susayım mı ben?','Should I stop talking?']],['s',['Yapışan benim.','I’m the one who’s stuck.']]],
+    eksi:[['b',['Gözlerim kapandı.','My eyes have shut.']],['s',['Aç.','Open them.']],['b',['Bekliyorum. Açılacaklar.','I’m waiting. They will.']]],
+    yarim:[['s',['Bardak güzelmiş. Çoğu görünüyor.','It’s a pretty glass. You can see most of it.']]],
+    limonsuz:[['b',['Limon da gelmemiş.','The lemon hasn’t come either.']],['s',['Davetiyesi geç gitmiştir.','Its invitation must have gone out late.']]],
+    ilik:[['b',['Soğuk da değil.','It isn’t cold, either.']],['s',['Dışarısı yeter.','It’s cold enough outside.']]],
+    dipte:[['s',['Altı başka, üstü başka bunun.','The top’s one thing and the bottom’s another.']]],
+    sert:[['b',['Kulaklarım ısındı.','My ears are warm.']]]},
+  zencefil:{
+    cokrom:[['b',['Rom önden geliyor.','The rum gets there first.']],['s',['Arkadan gelen var mı?','Is anything coming after it?']],['b',['Zencefil. Koşuyor.','The ginger. It’s running.']]],
+    azrom:[['s',['Gazoz bu. Kulağına rom fısıldamışlar.','This is ginger beer. Somebody whispered rum in its ear.']]],
+    azgazoz:[['s',['Sessiz bir gazoz. Sana benziyor.','A quiet sort of fizz. It’s like you.']],['b',['Sağ ol.','Thanks.']]],
+    buzsuz:[['s',['Bunun buzu erimiş mi, hiç mi olmamış?','Did the ice melt, or was there never any?']],['b',['Erise yeri belli olurdu.','If it had melted you’d see where it was.']]]},
+  naneli:{
+    sekersiz:[['b',['Diş macunu gibi. İyi anlamda.','It’s like toothpaste. In a good way.']],['s',['İyi anlamı ne onun?','What’s the good way?']],['b',['Temiz.','Clean.']]],
+    tatli:[['s',['Dedemin cebi gibi bu.','It’s like my grandad’s pocket.']],['b',['Nasıl yani?','How d’you mean?']],['s',['Nane, şeker, biraz da viski.','Mint, sugar, and a bit of whiskey.']]],
+    sert:[['b',['Nane viskiyi saklayamamış.','The mint couldn’t hide the whiskey.']],['s',['Denemiş ama.','It tried, though.']]],
+    hafif:[['s',['Viski buna bakmış, vazgeçmiş.','The whiskey took one look and changed its mind.']]],
+    buzsuz:[['b',['Nanesi serin, kendisi ılık.','The mint’s cool and the rest is warm.']],['s',['Karar versin.','It should make up its mind.']]]},
+  limonata:{
+    buzsuz:[['s',['Ilık bu. Elinde tutmuşsun gibi.','It’s warm. Like you’ve been holding it.']],['b',['Kışlık limonata.','Winter lemonade.']]],
+    cokbuz:[['s',['Buz dişime çarpıyor. Limonata arkada bekliyor.','The ice gets to my teeth first. The lemonade’s waiting behind it.']]],
+    yarim:[['s',['Kalkıyoruz dedim diye acele etmişsin. Yarısı yok.','I said we were leaving, so you hurried. Half of it’s missing.']]],
+    dipte:[['s',['Şeker de dibinde oturuyor.','And the sugar’s sitting at the bottom.']]],
+    tatli:[['s',['Şekeri fazla kaçmış.','The sugar’s got away from you.']]],recel:[['s',['Şekeri var ama. Hepsi.','It’s got sugar, though. All of it.']]],
+    sekersiz:[['s',['Şekerin de haberi yok.','The sugar hasn’t heard either.']]],kismis:[['s',['Şekerin biraz haberi var.','The sugar’s heard a little.']]]},
+  balli:{
+    sert:[['r',['Annem bu kadar koymazdı. Uyurduk yine de.','My mother never put this much in. We still slept.']]],
+    hafif:[['r',['Brendinin kokusu gelmiş, kendisi yolda.','The smell of the brandy’s here. The brandy’s on its way.']]],
+    cokbal:[['r',['Kaşık ayakta durur bunda.','A spoon would stand up in this.']],['e',['Bal aktı, durduramadım.','The honey kept coming. I couldn’t stop it.']]],
+    susuz:[['r',['Suyu az. İki yudumda biter bu.','It’s short of water. That’s two sips.']]]},
+  kahve:{
+    cokrom:[['r',['Az romlu demiştiniz.','You said a little rum.']],['e',['Azı kaçmış.','The little got away.']],['r',['Hep o kaçıyor.','It’s always that one.']]],
+    azrom:[['r',['Romu bulamadım.','I can’t find the rum.']],['e',['Derindedir.','It’ll be further down.']],['r',['Acelem yok. Karşılaşırız.','I’m in no hurry. We’ll meet.']]]},
+  duble:{
+    cok:[['r',['Bunu bitirirsem yarın işe siz gidersiniz.','If I finish this, you’re going to work for me tomorrow.']],['e',['Telefonda ne derim?','What would I say on the phone?']],['r',['Kova koyun dersiniz.','Tell them to put a bucket under it.']]],
+    buzsuz:[['r',['Buz koymamışsınız. İyi. Çıtırdayınca telefon açıldı sanıyorum.','You’ve left out the ice. Good. When it cracks I think somebody’s come on the line.']]]},
+  bitter:{
+    cok:[['r',['Acısı konuşmaya başladı. Ben susayım.','The bitters have started talking. I’ll keep quiet.']]],
+    az:[['r',['Bitteri çekingen kalmış. Olsun, ben de öyleyim.','The bitters are a bit shy. That’s all right, so am I.']]],
+    sodasiz:[['r',['Limon tek başına gelmiş. Sodası nerede kaldı?','The lemon’s come on its own. What’s keeping the soda?']]]}};
+// when nearly nothing is right
+const BOTCHED={pair:[['b',['Bardağı doğru ama.','The glass is right, though.']]],lemon:[['s',['Birine limonatayı anlatsam bunu anlatmazdım. İçiyorum ama.','If I had to tell somebody about lemonade, I wouldn’t tell them this. I’m drinking it, though.']]],ruth:[['r',['Sizin suçunuz değil. Saat geç.','It’s not your fault. It’s late.']]]};
+// what is left to say about it once the main thing has been said: one more, or two if nothing has been; and if there is still more, a word for all of it
+const restOf=r=>{const t=TASTE[r.id]||{};return r.odd?[]:(r.flaws||[]).filter(f=>(f!==r.k||r.id==='bitter')&&(t[f]||t['x.'+f]));};
+async function saysRest(r,who,said){
+  const t=TASTE[r.id]||{},l=restOf(r),most=l.length>2?1:said?1:2;for(const f of l.slice(0,most)){await sayAll((said&&t['x.'+f])||t[f]||t['x.'+f]);said=true;}
+  if(l.length>2&&BOTCHED[who])await sayAll(BOTCHED[who]);return l.length>0;
+}
+// ---- he asked for one thing and got another. By who it is, and by what came. Each ends with what they want done about it
+const WRONG={
+  arthur:{
+    viski:[['a',['Bu Doyle’unki.','This is Doyle’s.']],['e',['Doyle gelmedi daha.','Doyle isn’t here yet.']],['a',['Gelince içer. Bana bira koy.','He’ll drink it when he is. Pour me a stout.']]],
+    limonata:[['a',['Bakınca dişim kamaştı.','My teeth hurt just looking at it.']],['e',['Limonata o.','It’s lemonade.']],['a',['Biliyorum. Bira koy sen.','I know. You pour me a stout.']]],
+    balcin:[['a',['Bunun ayağı var.','It’s got a stem.']],['e',['Kokteyl bardağı.','It’s a cocktail glass.']],['a',['Bunu tutunca biri evleniyor sanıyorum. Bira koy.','I hold one of those and I think somebody’s getting married. Pour me a stout.']]],
+    zencefil:[['a',['Köpürüyor bu.','It’s fizzing.']],['e',['Bira da köpürüyor.','So does stout.']],['a',['Bira bir yerde susuyor. Ondan koy.','Stout stops at some point. Pour me that.']]],
+    naneli:[['a',['Bahçe kokuyor.','It smells of gardens.']],['e',['Nane.','Mint.']],['a',['Bahçem olsa burada ne işim var. Bira koy.','If I had a garden, what would I be doing here. Pour me a stout.']]],
+    balli:[['a',['Sıcak bu.','It’s hot.']],['e',['Ballı brendi.','Brandy and honey.']],['a',['Hastaydım dediysem o gündü. Bira koy.','I said I was ill that day. That day. Pour me a stout.']]],
+    kahve:[['a',['Bunu içersem bulmaca bu gece biter.','If I drink this I’ll finish the crossword tonight.']],['e',['Fena mı?','Is that bad?']],['a',['Yarına ne kalacak o zaman? Bira koy.','What would be left for tomorrow? Pour me a stout.']]],
+    duble:[['a',['Bardağın altını görüyorum.','I can see the bottom of the glass.']],['e',['Cin o, ondan.','It’s gin, that’s why.']],['a',['Bira koy da görmeyeyim.','Pour me a stout, so I can’t.']]],
+    bitter:[['a',['İçinde kırmızı bir şey geziyor.','There’s something red wandering about in it.']],['e',['Bitter.','Bitters.']],['a',['Gezsin. Bana bira koy.','Let it wander. Pour me a stout.']]]},
+  doyle:{
+    gin:[['d',['Bunun rengi kaçmış.','The colour’s gone out of this.']],['e',['Cin koymuşum.','I’ve poured gin.']],['d',['Bir şeyden korkmuştur. Viski koy sen.','Something must have scared it. Give me whiskey.']]],
+    brandy:[['d',['Tatlı bu.','This is sweet.']],['e',['Brendi. Yanlış şişe.','Brandy. Wrong bottle.']],['d',['Bayramda içerim onu. Bana her günkünden koy.','I’ll have that at New Year. Give me the everyday one.']]],
+    rum:[['d',['Rom bu. Denizciye benzer halim mi var?','This is rum. Do I look like a sailor?']],['e',['Liman burası.','It’s a harbour town.']],['d',['Ben vapurda bile oturuyorum. Viski koy.','I sit down even on the ferry. Give me whiskey.']]],
+    bira:[['d',['Bu Arthur’un.','This is Arthur’s.']],['e',['Arthur içiyor zaten.','Arthur’s got one.']],['d',['İkincisini içmez o. Ben de birincisini içmem. Viski koy.','He won’t drink a second. I won’t drink a first. Give me whiskey.']]],
+    limonata:[['d',['Ekşi. Yüzümü görüyor musun?','It’s sour. Can you see my face?']],['e',['Görüyorum.','I can.']],['d',['Viskide böyle olmuyor. Ondan koy.','It doesn’t do that with whiskey. Give me that.']]],
+    balcin:[['d',['Bunu iki parmakla tutuyorlar.','You’re meant to hold these with two fingers.']],['e',['Tut.','So hold it.']],['d',['Dairedekiler duyar. Viski koy.','They’d hear about it at the office. Give me whiskey.']]],
+    zencefil:[['d',['Burnum karıncalandı.','My nose is tingling.']],['e',['Gazoz var içinde.','There’s ginger beer in it.']],['d',['Arabayla geldim dedim, bisikletle demedim. Viski koy.','I said I drove. I didn’t say I came on a tricycle. Give me whiskey.']]],
+    naneli:[['d',['Üstüne yaprak düşmüş.','A leaf’s fallen in it.']],['e',['Nane o.','That’s mint.']],['d',['Viskiyi altına saklamışsın. Yapraksızını koy.','You’ve hidden the whiskey under it. Give me one without the tree.']]],
+    balli:[['d',['Bu tütüyor.','It’s steaming.']],['e',['Hava soğuk diye.','It’s cold out.']],['d',['Ben hasta değilim, emekliyim. Viski koy.','I’m not ill, I’m retired. Give me whiskey.']]],
+    kahve:[['d',['Bunu içersem uyanırım.','If I drink this I’ll wake up.']],['e',['Fena olmaz.','Wouldn’t hurt.']],['d',['Yirmi yedi sene erken uyandım, yeter. Viski koy.','I got up early for twenty-seven years. That’ll do. Give me whiskey.']]],
+    bitter:[['d',['Kırmızı kalemle düzeltmişler bunu.','Somebody’s been over this with a red pen.']],['e',['Bitter damlattım.','I put bitters in it.']],['d',['Dairede böylesi geri giderdi. Geri gönderiyorum.','At the office that meant send it back. I’m sending it back.']]]},
+  // these two had asked for nothing, so they keep it
+  pair:{
+    bira:[['b',['Köpüğü burnuma geliyor.','The foam gets my nose.']],['s',['Burnunla içme o zaman.','Don’t drink with your nose, then.']],['b',['Deniyorum.','I’m trying.']]],
+    viski:[['s',['Ciddi bir şeye benziyor bu.','This looks serious.']],['b',['Ciddi bir şey mi konuşmamız lazım?','Do we have to talk about something serious?']],['s',['Lazım değil.','We don’t have to.']],['b',['İyi.','Good.']]],
+    limonata:[['b',['Ben küçükken limonata satmıştım. Bir bardak.','I sold lemonade when I was little. One glass.']],['s',['Kime?','Who to?']],['b',['Anneme. Parasını da ben vermiştim.','My mum. I’d given her the money for it.']]],
+    balli:[['b',['Dilim yandı. Güzel ama.','I’ve burnt my tongue. It’s nice, though.']],['s',['Hangisi güzel?','Which bit’s nice?']],['b',['Öbürü.','The other bit.']]],
+    kahve:[['s',['Ben bu saatte kahve içersem sabaha kadar konuşurum.','If I drink coffee this late I’ll talk till morning.']],['b',['Olur.','All right.']],['s',['Ne konuşacağımı bilmiyorsun ki.','You don’t know what about.']],['b',['Sabaha kadar öğrenirim.','I’d know by morning.']]],
+    duble:[['s',['Bu ikimize bir tane mi olacaktı?','Was this meant to be one between us?']],['b',['İki tane koymuş.','He’s poured two.']],['s',['İkisi de duble. Dört kişi olduk.','They’re both doubles. That makes four of us.']]],
+    bitter:[['b',['Acı bu.','It’s bitter.']],['s',['Kötü mü?','Is it bad?']],['b',['Kötü olan geçiyor. Acı kalıyor.','The bad part goes. The bitter part stays.']]]},
+  lemon:{
+    bira:[['s',['Limonata köpürmez diye biliyordum.','I didn’t think lemonade had a head on it.']],['b',['Sen demesen yarısına gelirdim ben.','I’d have been halfway down if you hadn’t said.']]],
+    viski:[['s',['Rengi tutuyor aslında.','The colour’s about right.']],['b',['Kokusu tutmuyor.','The smell isn’t.']]],
+    balcin:[['s',['Limon var içinde, hakkını yemeyeyim.','There’s lemon in it, I’ll give it that.']],['b',['Cin de var.','There’s gin as well.']],['s',['Eve yürüyeceğiz daha.','We’ve still got to walk home.']]],
+    zencefil:[['s',['Limonata konuşmaz. Bu cızırdıyor.','Lemonade doesn’t talk. This one’s fizzing.']],['b',['Ne diyor?','What’s it saying?']],['s',['Ben limonata değilim diyor.','It says it isn’t lemonade.']]],
+    naneli:[['b',['Bu limonun yaprağı mı?','Is that the lemon’s leaf?']],['s',['Nane o. Limon hiç gelmemiş.','That’s mint. The lemon never came.']]],
+    balli:[['b',['Sıcak limonata.','Hot lemonade.']],['s',['Limonu da yok.','There’s no lemon in it, either.']],['b',['Sıcak, o zaman.','Just hot, then.']]],
+    kahve:[['s',['Siyah bu.','It’s black.']],['b',['Gece limonatası.','Night lemonade.']],['s',['Gündüz olanından istemiştim.','I meant the daytime one.']]],
+    duble:[['s',['Şeffaf görünce umutlanmıştım.','It was clear. I had hopes.']],['e',['Cin o.','It’s gin.']],['s',['Geçti umudum.','They’re gone now.']]],
+    bitter:[['s',['Limon tamam, su tamam. Bu kırmızı ne?','Lemon, yes. Water, yes. What’s the red?']],['e',['Bitter.','Bitters.']],['s',['Tam orada ayrılmışız.','That’s where we parted ways.']]]},
+  ruth:{
+    bira:[['r',['Köpüğünü görmesem inanacaktım.','I’d have believed you, if it weren’t for the foam.']]],
+    viski:[['r',['Kokusu sert geldi.','That’s a strong smell.']],['e',['Viski o. Yanlış şişeyi almışım.','It’s whiskey. I took the wrong bottle.']],['r',['Hepsi aynı renk zaten.','They’re all the same colour anyway.']]],
+    limonata:[['r',['Limonata bu.','This is lemonade.']],['e',['Elim alışmış.','My hands are used to making it.']],['r',['Güzel alışkanlık. Ama başka bir şey demiştiniz.','It’s a nice habit. You did say something else, though.']]],
+    balcin:[['r',['Bunu tutmaya çekinirim. Çok ince.','I’d be afraid to hold it. It’s so thin.']],['e',['Kırılmaz o.','It won’t break.']],['r',['Kırılıyor. Sonra bizi arıyorlar.','They do break. Then people ring us.']]],
+    zencefil:[['r',['Ses çıkarıyor bu.','It’s making a noise.']],['e',['Gazoz var içinde.','There’s ginger beer in it.']],['r',['Bütün gün ses dinledim ben. Sessiz bir şey olsa.','I’ve listened to noises all day. Something quiet would be nice.']]],
+    naneli:[['r',['İçinde yaprak yüzüyor.','There’s a leaf floating in it.']],['e',['Naneli viski olmuş bu.','That’s turned out a mint whiskey.']],['r',['Olmuş derken, kendi kendine mi?','Turned out, as in all by itself?']]],
+    balli:[['r',['Elimi ısıttı. Söylediğiniz bu değildi ama.','It’s warmed my hands. It isn’t what you said, though.']]],
+    kahve:[['r',['Kahve kokusu gelince vardiyadayım sandım.','I smelt coffee and thought I was on shift.']],['e',['Karıştırmışım.','I’ve mixed them up.']],['r',['Yeni çıktım oradan. Dönmeyeyim.','I’ve only just left. I’d rather not go back.']]],
+    duble:[['r',['Su sandım, büyük bir yudum alacaktım.','I took it for water. I was about to have a big mouthful.']],['e',['Cin o.','It’s gin.']],['r',['Kokladım, iyi ki.','Good thing I smelt it.']]],
+    bitter:[['r',['Kırmızısı damla damla açılıyor. Seyretmesi güzel.','The red opens up drop by drop. It’s nice to watch.']],['e',['Söylediğim bu değildi ama.','It isn’t what I said, though.']],['r',['Değildi.','It wasn’t.']]]}};
+const cameAs=r=>r.id==='viski'&&r.k==='yanlis'?r.c:r.id;
+// the lines for it, or nothing if there are none
+const wrongLines=(who,r)=>r.odd?null:(WRONG[who]||{})[cameAs(r)]||null;
 
 // ---------------------------------------------------------------- the last customer. The player picks what she drinks, looks it up and makes it
 Object.assign(GLASSES,{kulplu:{h:80,a:27,b:21,ry:6,base:14},fincan:{h:54,a:31,b:18,ry:9}});
@@ -2929,13 +3095,14 @@ async function ruthDrinks(){
   const r=guest('ruth'),R_=(t,o)=>say('ruth',t,o);r.auto=false;await E_(['Ne içeceğinize karar verdiniz mi?','Have you decided what you’d like?']);r.gaze('me');await R_(['Hayır. Siz seçin bari.','No. You’d better pick.']);r.auto=true;
   const v=await choose(DRINKS);SAVE.n1_drink=v;keepSave();const name=DRINKS.find(q=>q.v===v).t,it=HANDED[v],bare=v==='coffee'?['Sade kahve','Black coffee']:v==='lemon'?['Limonla bitter','Lemon and bitters']:v==='gin'?['Duble cin','A double gin']:name,give=()=>E_(['Buyurun, '+it[0]+'.','Here you are, '+it[1]+'.']);await quiet();await wait(200);
   const ask=turnedAway(async S_=>{await S_('elliot',['Ne koyacaktım ben size?','What was I getting you?']);await S_('ruth',['Siz seçecektiniz.','You were going to pick.']);await S_('elliot',[name[0]+'.',name[1]+'.']);});let q,rest=RUTH_TALK();
-  for(let bad=0;;){
+  for(let bad=0,had='';;had=cameAs(q)){
     air.start(rest);q=await makeOne(RUTHS[v],{who:['ruth'],ask});rest=air.stop();SAVE.n1_cup=asSeen(q).cup;SAVE.n1_liq=asSeen(q).liq;await lookUp(192);if(q.right)break;bad++;
     await toRuth(asSeen(q));r.auto=false;r.gaze('me');await wait(250);
     const away=async()=>{await quiet();const t=Object.assign(spot('ruth',18),asSeen(q));seat('ruth',{mode:'dry',aim:'me'});bar.glasses.push(t);await takeAway(t);};
     if(bad===1&&q.odd){r.gaze('down');await wait(900);r.gaze('me');r.lift(16);await saysOdd('ruth',q);await E_(['Yenisini yapayım.','I’ll make you another.']);await away();continue;}
+    if(bad===1&&wrongLines('ruth',q)){await give();r.gaze('down');await wait(900);r.gaze('me');r.lift(16);await sayAll(wrongLines('ruth',q));await E_(['Yenisini yapayım.','I’ll make you another.']);await away();continue;}
     if(bad===1){await give();r.gaze('down');await wait(900);r.gaze('me');r.lift(16);await R_([bare[0]+' mi bu?','Is this '+bare[1].toLowerCase()+'?']);await E_(['Değil. Karıştırmışım.','No. I’ve got them mixed up.']);await R_(['Ben de karıştırırdım.','So would I.']);await away();continue;}
-    await E_(['Bu sefer '+bare[0].toLowerCase()+'.','This time it’s '+bare[1].toLowerCase()+'.']);r.gaze('down');await wait(900);r.gaze('me');await R_(['Bu da değil.','This isn’t it either.']);await E_(['Yine yapayım.','I’ll make it again.']);await R_(['Neyse, dursun. Elim dolu olsun yeter.','Never mind, leave it. As long as I’ve something to hold.']);await quiet();await wait(500);r.gaze('down');await wait(500);await r.takes();await wait(2600);
+    await E_(['Bu sefer '+bare[0].toLowerCase()+'.','This time it’s '+bare[1].toLowerCase()+'.']);r.gaze('down');await wait(900);r.gaze('me');await R_(had===cameAs(q)?['Bunu görmüştüm ben.','I’ve seen this one before.']:['Bu da değil.','This isn’t it either.']);await E_(['Yine yapayım.','I’ll make it again.']);await R_(['Neyse, dursun. Elim dolu olsun yeter.','Never mind, leave it. As long as I’ve something to hold.']);await quiet();await wait(500);r.gaze('down');await wait(500);await r.takes();await wait(2600);
     for(const l of rest)await say(l.who,l.t);await quiet();r.auto=true;return q;
   }
   r.gaze('me');for(const l of rest)await say(l.who,l.t);await quiet();
@@ -2944,7 +3111,8 @@ async function ruthDrinks(){
   if(v==='coffee'){if(q.k==='tabak'){r.gaze('down');await R_(['Tabağa da koymuşsunuz.','You’ve given the saucer some too.']);await E_(['O bizden.','That’s on the house.']);}if(q.k==='yarim'){await R_(['Yarısını siz mi içtiniz?','Did you drink the other half?']);await E_(['Çalışırken içmiyorum.','Not when I’m working.']);}r.gaze('me');await R_(['Bu saatte içersem uyuyamam. Uyumuyorum zaten.','If I drink this now I won’t sleep. I don’t sleep anyway.'],{mid:'shrug'});}
   if(v==='gin'){if(q.k==='az'){await R_(['Duble mi bu?','Is this a double?']);await E_(['Bardak büyük.','It’s a big glass.']);}else await R_(['Baya varmış bunda.','There’s quite a lot in this.']);}
   if(v==='lemon'){await R_(['İlaç gibi duruyor.','It looks like medicine.']);await E_(['Tadı öyle değil.','It doesn’t taste like it.']);r.gaze('me');await R_(['İlaç için de öyle derler.','They say that about medicine too.']);}
-  if(!q.book&&(q.k==='tam'||v==='gin'&&q.k!=='az')){r.gaze('down');await wait(300);await R_(['Biraz değişik olmuş. İçerim ama.','It’s come out a bit different. I’ll drink it, though.']);}
+  const more=await saysRest(q,'ruth',q.k!=='tam'&&!(v==='lemon'));
+  if(!more&&!q.book&&(q.k==='tam'||v==='gin'&&q.k!=='az')){r.gaze('down');await wait(300);await R_(['Biraz değişik olmuş. İçerim ama.','It’s come out a bit different. I’ll drink it, though.']);}
   await quiet();await wait(700);r.gaze('down');await wait(500);await r.takes();await wait(3600);r.auto=true;return q;
 }
 
@@ -3123,7 +3291,7 @@ function oddKind(r){
 async function makeOne(id,a={}){
   const o=Object.assign({id},id?NEEDS[id]:{must:[]},a);if(a.again){bench.made='viski';return Object.assign(await makeWhiskey(a),{id:'viski',right:true,all:['viski'],odd:null});}
   const got=await fetchFor(o),q=Object.assign({},a,{got,made:o.made}),r=await MAKERS[o.made](q),b=bench,all=[...new Set([...Object.keys(b.in),...b.odd].filter(n=>THINGS[n]&&!VESSELS.includes(n)&&!TOOLS.includes(n)))];
-  Object.assign(r,{id:o.made,all,drops:o.made==='bitter'?0:b.in.bitter||0});const strange=o.made==='karisik'||b.odd.length>0;r.odd=strange?oddKind(r):null;if(b.odd.length>1&&o.made!=='karisik')r.murky=1;
+  Object.assign(r,{id:o.made,all,drops:o.made==='bitter'?0:b.in.bitter||0});const strange=o.made==='karisik'||b.odd.length>0;r.odd=strange?oddKind(r):null;if(b.odd.length===1&&o.made!=='karisik'&&['sade','tuhaf'].includes(r.odd))r.odd=b.odd[0];r.flaws=strange?[]:flawsOf(o.made,r);if(b.odd.length>1&&o.made!=='karisik')r.murky=1;
   // the same again for the other one: that glass he does on his own, while we look elsewhere
   if(a.two){await mutter(['Bir tane daha.','And one more.'],900);await dark(260);snd.ice();const p=snd.pour(.7);await wait(700);p.stop();snd.set();bar.tilt=0;work.on=false;work.clear();bar.cx=290;bar.glasses=bar.glasses.filter(z=>z.x<200);redraw();await lighten(320);}
   if(o.made==='bira')r.all=['bira'];return Object.assign(r,{right:(!id||o.made===id)&&!strange,book:byTheBook(o.made,b.did)});
@@ -3587,9 +3755,9 @@ const quiet_=q=>q.low?wait(0):quiet();
 const onWall=(a,b,u,v)=>()=>[a+FX-BX,b,u+FX-BX,v],under_top=(a,b,u,v)=>()=>[a+FX-UX,b,u+FX-UX,v];
 const shaped=(f,s)=>Object.assign(f,{shape:s}),lampAt=i=>shaped(()=>{const x=[-60,210,500][i];return[clamp(x-26,FX+10,FX+VW-60),12,clamp(x+26,FX+60,FX+VW-10),36];},'lamp'+i);
 const PHONE=shaped(under_top(...PHONE_BOX),'phone'),SWITCH=shaped(under_top(60,262,80,277),'switch'),CLOTH=shaped(under_top(...CLOTH_AT),'cloth'),SIGN_=shaped(onWall(33,43,64,57),'sign');
-// it rings, and can be picked up from the first moment; after so many turns there is a word of help. His eyes go where the player takes them
+// it rings, and can be picked up from the first moment; after so many turns there is a word of help, and it goes on ringing until it is. His eyes go where the player takes them
 async function answerPhone(turns){
-  let up=false;(async()=>{for(let k=0;k<turns&&!up;k++)await phoneRings();if(!up)hint(['Telefona bak.','Look at the phone.']);})().catch(()=>{});
+  let up=false;(async()=>{for(let k=0;!up;k++){if(k>=turns){hint(['Telefona bak.','Look at the phone.']);await wait(k===turns?900:2600);if(up)return;}await phoneRings();}})().catch(()=>{});
   await tapFor(null,PHONE,[],{stay:1});up=true;noHint();
 }
 const bare={bowl:1,till:1,washed:1,pumps:1,keys:0,paper:0,nuts:0,headset:0};
