@@ -651,7 +651,11 @@ function pencil(jig){
 // whose body, arms and hands are traced from a drawing (iz/): one picture of all of them for every pose (t.), the hands apart (h.), because the glass goes in between
 const TRACE=PACK.trace?PACK.trace.extra:{g:{},note:{}},traced=w=>!!TRACE.g[w];
 for(const w in TRACE.g){ARM.note[w]=Object.assign(ARM.note[w]||{},TRACE.note[w]);PLACE[w]=TRACE.g[w];}
+for(let k=5;k<=9;k++){const q=ARM.note.doyle['up.'+k];q[3]=q[1]+27.3;}      // from the fifth picture on his glass was measured ten dots too high: it leapt out of his hand
 const GLASSH={arthur:33},spot=(who,h=GLASSH[who]||28)=>({x:SEAT[who]+PLACE[who][0],y:PLACE[who][1]-h,h});   // Arthur drinks a whole pint
+const HIGH={kisa:24,uzun:30,bira:28,kokteyl:28,kulplu:25};                // how high each glass stands (CUPS)
+// a glass on a stem is thin where the hand is: at the lips it comes over to the fingers and leans less than a tumbler, so that they stay closed round the stem. Across, down, how far it leans
+const STEM={sophie:[[-3,0,13],[-4,1,18],[-5,1,24]],ben:[[3,0,-13],[4,1,-18],[6,1,-22]]};
 const UNWANTED=296;                                                 // the second lemonade, which nobody drinks, stands between Sophie and Ben
 const GAZE={                                                     // look, turn, [head down], [eyes up]
   arthur:{me:[0,0],left:[-2,-2],right:[2,2],down:[0,0,1]},sophie:{me:[0,0],left:[-1,-2],right:[1,2],down:[0,0,1]},
@@ -847,11 +851,15 @@ class Guest{
     const s=S['a.'+this.who+'.'+n];if(!s||!s.w)return;const w=this.L.w,d=this.L.d,m=this.M;
     for(let j=0;j<s.h;j++){const y=s.y+j+dy;if(y<0||y>=H)continue;for(let i=0;i<s.w;i++){const v=s.d[j*s.w+i];if(v===NONE)continue;const k=y*w+s.x+88+i;if(v!==OVER)d[k]=v;else if(d[k]===NONE)continue;else d[k]=C.k;m[k]=1;}}
   }
+  // the hand is drawn round one glass; another one is shorter or taller. On the wood its foot is where it should be, at the lips its rim: in between it goes over from the one to the other
+  lifted(n,cup,z){
+    const N=ARM.note[this.who],a=N['up.'+LIFTS],b=N['tip.1'],k=n.startsWith('up.')?+n.slice(3):0;return k&&a&&b?(b[1]+(HIGH[cup]||z.h||28)-a[3])*k/LIFTS:0;
+  }
   // the glass, wherever the hand has it. n: the picture the hand is in
   cupAt(z,n){
     const q=ARM.note[this.who][n]||[PLACE[this.who][0],0,PLACE[this.who][0],PLACE[this.who][1]+(this.shove&&this.shove.d||0)],own=z===this,liq=z.liq,lv=z.lv,cup=own?null:z.cup;
-    if(n.startsWith('tip')){const x=this.x+Math.round(q[0]),y=Math.round(q[1]),tp=+n[4];if(q[2]){leaning(x,y,q[2],z,cup||'bira');return;}if(cup==='kokteyl')coupeTipped(x,y,tp,lv,liq,()=>{});else tipped(x,y,tp,lv,liq,()=>{},cup==='kisa'?.72:(z.h||28)/28);return;}
-    const x=this.x+Math.round(q[2]),f=Math.round(q[3]);
+    if(n.startsWith('tip')){const tp=+n[4],e=cup==='kokteyl'&&STEM[this.who]?STEM[this.who][tp-1]:null,x=this.x+Math.round(q[0]+(e?e[0]:0)),y=Math.round(q[1]+(e?e[1]:0));if(q[2]){leaning(x,y,e?e[2]:q[2],z,cup||'bira');return;}if(cup==='kokteyl')coupeTipped(x,y,tp,lv,liq,()=>{});else tipped(x,y,tp,lv,liq,()=>{},cup==='kisa'?.72:(z.h||28)/28);return;}
+    const x=this.x+Math.round(q[2]),f=Math.round(q[3]+(n?this.lifted(n,cup,z):0));
     if(cup)CUPS[cup](x,f,z);else vessel(x,f-(z.h||28),z.h||28,{lv,liq,foam:liq==='stout'?1:0,ice:own&&liq!=='stout'&&lv>.1||z.ice});
   }
   draw(){
@@ -2345,7 +2353,14 @@ async function pourFrom(n,o={}){
   if(snd1)snd1.stop();ctl=null;noHint();b.add(n,v);b.spilt=(b.spilt||0)+mist;await Promise.all([swing(0,230,6,x=>{off=Math.round(x);}),steady.go()]);b.held=null;if(q)q.out=false;snd.set();if(lay.v<=0)g.layers=g.layers.filter(l=>l!==lay);return v;
 }
 // ---- half a lemon over the glass, pressed until nothing more comes
+// it is cut on the board first, whoever the drink is for. One lemon is two halves: what is left of it does for the next time
+async function halfLemon(){
+  const b=bench;if(b.cut>0)return;const front=b.front,wet=b.wet,v0=b.vx,g=b.g,d=Math.max(0,v0+Math.max(g&&g.a||24,g&&g.b||24)+36),to=v=>{const x=b.X();b.vx=Math.round(v);if(b.px)b.px[g.n||0]=b.vx;for(const w of wet)w.x+=b.X()-x;};   // the glass makes room for the board
+  if(d)await swing(v0,v0-d,5,to);await cutLemon();const board=b.board;let k=0;b.halves=0;b.cut=2;b.front=[...front,()=>{T.ox+=Math.round(k);board();T.ox-=Math.round(k);}];await wait(160);await swing(0,220,6,v=>{k=v;});b.front=front;b.board=null;
+  for(const n of['tahta','bicak'])if(b.thing(n))b.thing(n).out=false;if(d)await swing(v0-d,v0,5,to);
+}
 async function pressLemon(){
+  await halfLemon();
   const b=bench,h=hand(),q=b.thing('limon'),g=b.g;let y=-90,k=1,left=1,sh=0;q.out=true;const top=()=>(b.kind==='tin'?FOOT-82:FOOT-g.h)-20;
   b.held=()=>{const X=b.X()+Math.round(Math.sin(sh)*2);spin('b.yarim.el',0,0,Math.sin(sh)*.16,X,top()+y,{k});hold_('sik.'+nth(k,1,.7,3),X,top()+y);};await swing(-120,0,7,v=>{y=Math.round(v);});grab(h);hint(['Basılı tut, sık.','Hold to squeeze.']);let idle=0,acc=0;
   while(!h.quit){
@@ -2354,7 +2369,7 @@ async function pressLemon(){
     else{k=Math.min(1,k+.08);idle++;}
     fallOn();if(left<=0&&idle>4||acc>.15&&idle>18)break;await ticks(1);
   }
-  ctl=null;noHint();await swing(0,-150,6,v=>{y=Math.round(v);fallOn();});b.fall=[];b.held=null;q.out=false;
+  ctl=null;noHint();await swing(0,-150,6,v=>{y=Math.round(v);fallOn();});b.fall=[];b.held=null;q.out=false;if(left<1)b.cut--;
 }
 function fallOn(){const b=bench,end=b.kind==='tin'?FOOT-78:b.g&&b.g.surface>0?Math.min(b.g.surface,FOOT-12):FOOT-12;for(const f of b.fall){f.y+=f.v;f.v+=1.7;}b.fall=b.fall.filter(f=>f.y<end);}
 // ---- honey. It comes when it comes; a hand that moves breaks the thread
@@ -2508,13 +2523,14 @@ async function juiceIt(){
   const dish=()=>{const a=tip,px_=X()+sx-57+jx,py_=Y-40+jy;if(a>0){if(juice>0&&a>.32){stream(px_-1,py_+2,b.g.surface||FOOT-60,STREAMS.hazy.map(c=>C[c]),1);}spin('b.sik',-57,-40,a,px_,py_);spin('b.sik.uc',-57,-40+20,a,px_,py_);const p=swung(50,-26,-57,-40,a,px_,py_);hold_('cay_.'+nth(a,0,.8,4),p[0],p[1]);return;}
     T.ox+=Math.round(jx);T.oy+=Math.round(jy);blit(S['b.sik'],X()+sx,Y);if(juice>0){const rx=20+juice*17,ry=6+juice*5.4;for(let y=-Math.ceil(ry);y<=ry;y++)for(let x=-Math.ceil(rx);x<=rx;x++){const q=Math.hypot(x/rx,y/ry);if(q<1)px(q>.86?C.y1:SPECK[(y*2+300)*WW+((x*2+(bar.tick>>2)*4+800)%600)]>232?C.l1:C.y2,X()+sx+x,Y-30+y);}}
     blit(S['b.sik.uc'],X()+sx,Y-20);if(carry)hold_('cay_.0',X()+sx+50+cx_,Y-26);T.ox-=Math.round(jx);T.oy-=Math.round(jy);
-    if(showHalf){const w=Math.sin(rot);spin('b.yarim.kubbe',0,0,w*.1,X()+sx+Math.round(hx+w*2),Y-34+Math.round(hy+press*5),{k:1-press*.12-p*.12});for(let i=0;i<3;i++){const u=Math.sin(rot*1.0+i*2.1);if(Math.cos(rot+i*2.1)>0)Ln(C.y0,X()+sx+Math.round(u*17),Y-38+Math.round(press*5),X()+sx+Math.round(u*9),Y-50+Math.round(press*5));}hold_('bas.'+nth(w,-1,1,5),X()+sx+Math.round(hx+w*2),Y-34+Math.round(hy+press*8+p*3));}};
+    // the half has to stay taller than what is left of the cone above its rim, or the tip of the cone comes out through the peel
+    if(showHalf){const w=Math.sin(rot),y=Y-36+Math.round(press*2+p);spin('b.yarim.kubbe',0,0,w*.06,X()+sx+Math.round(hx+w),y+Math.round(hy),{k:1.2-press*.03-p*.03});if(!hx&&!hy)for(let i=0;i<3;i++){const u=Math.sin(rot*1.0+i*2.1);if(Math.cos(rot+i*2.1)>0)Ln(C.y0,X()+sx+Math.round(u*17),y-4,X()+sx+Math.round(u*9),y-18);}hold_('bas.'+nth(w,-1,1,5),X()+sx+Math.round(hx+w*2),Y-34+Math.round(hy+press*8+p*3));}};
   b.front=[()=>{T.ox+=Math.round(bx);oldBoard&&oldBoard();T.ox-=Math.round(bx);},dish];await Promise.all([swing(0,220,7,v=>{bx=v;}),swing(200,0,8,v=>{sx=Math.round(v);})]);b.front=[dish];snd.set();
   const h=hand();h.busy=true;const cx=()=>X(),cy=()=>Y-40;let la=null;grab({down(x,y){h.on=true;la=[x,y];},move(x,y,d){if(!d||!h.on||!la)return;h.path+=Math.hypot(x-la[0],y-la[1]);la=[x,y];},up(){h.on=false;},key(k,d,r){if(d&&(k==='left'||k==='right'||k==='act'))h.path+=r?9:26;h.keyed=true;}});
   for(half=0;half<2;half++){
-    showHalf=true;p=0;hx=200;hy=-90;await swing(1,0,8,v=>{hx=v*200;hy=-v*90;});snd.set();if(half===0)hint(['Bastır ve çevir: parmağını daire çiz.','Press and turn: draw circles.']);let was=0,idle=0;h.path=0;
+    showHalf=true;p=0;hx=200;hy=-90;await swing(1,0,7,v=>{hx=Math.round(v*200);hy=-34-v*56;});await swing(-34,0,4,v=>{hy=v;});hx=hy=0;snd.set();if(half===0)hint(['Bastır ve çevir: parmağını daire çiz.','Press and turn: draw circles.']);let was=0,idle=0;h.path=0;
     while(p<1){const m=Math.min(30,h.path);h.path=0;press+=((h.on||m>0?1:0)-press)*.5;if(m>.5){rot+=m*.05;p=Math.min(1,p+m/430);juice=Math.min(1,juice+m/860);idle=0;if(p-was>.09){was=p;snd.squeak(half*4+p*6);if(p>.2)noHint();}if(bar.tick%2)b.fall.push({x:X()+Math.round(Math.sin(rot)*16),y:Y-36,v:1,c:C.y2,c2:C.l1});}else idle++;for(const f of b.fall){f.y+=f.v;f.v+=.8;}b.fall=b.fall.filter(f=>f.y<Y-26);await ticks(1);}
-    press=0;await swing(0,1,7,v=>{hx=v*220;hy=-v*80;});showHalf=false;
+    press=0;await swing(0,-34,3,v=>{hy=v;});await swing(0,1,6,v=>{hx=v*220;hy=-34-v*46;});showHalf=false;
   }
   ctl=null;noHint();b.fall=[];b.in.limon=1;const g=b.g;g.stirred=0;const to=b.X()+4-(X()-57);carry=true;await swing(210,0,6,v=>{cx_=v;});await swing(0,1,7,v=>{jx=to*v;jy=-62*v;});const pr=snd.pour(.8);const l=g.layers.find(z=>z.c==='hazy')||(g.layers.push({c:'hazy',v:0}),g.layers[g.layers.length-1]);
   for(let i=0;i<16;i++){tip=Math.min(.8,tip+.13);if(tip>.4){juice=Math.max(0,juice-.075);l.v+=.0115;pr.level(b.total());}await ticks(1);}pr.stop();await swing(1,0,6,v=>{tip*=.6;if(tip<.05)tip=0;jx=to*v;jy=-62*v;});await swing(0,220,5,v=>{sx=Math.round(v);});b.front=[];b.board=null;b.halves=0;b.juiced=true;
@@ -2583,7 +2599,7 @@ async function atMat(o,use){
   }
   ctl=null;b.can=false;
 }
-function clearMat(){Object.assign(bench,{steps:null,odd:[],pair:null,things:[],g:null,kind:'glass',vx:0,in:{},fall:[],wet:[],held:null,at:null,next:null,front:[],vessel:null,behind:null,spray:[],word:null,ink:[],ice:0,told:0,spilt:0,did:[],can:false,drained:false,cups:null,board:null});work.clear();work.on=true;work.items=[()=>bench.draw()];}
+function clearMat(){Object.assign(bench,{steps:null,odd:[],pair:null,things:[],g:null,kind:'glass',vx:0,in:{},fall:[],wet:[],held:null,at:null,next:null,front:[],vessel:null,behind:null,spray:[],word:null,ink:[],ice:0,told:0,spilt:0,did:[],can:false,drained:false,cups:null,board:null,cut:0,halves:0,px:null});work.clear();work.on=true;work.items=[()=>bench.draw()];}
 async function toMat(){G.scene=barScene;bar.tilt=DOWN;bar.cx=192+(205-192)/1.2;redraw();await lighten(240);}
 // ---- whiskey: the line on the glass. Every one he pours tonight is a little harder to stop
 async function makeWhiskey(a={}){
@@ -3122,7 +3138,7 @@ POURS.gazoz={s:'b.gazoz',c:'zencefil',st:'zencefil',tip:[0,-104],a0:.95,a1:1.98,
 // both stand on the mat; b.g is the one he is busy with
 const PAIRX={uzun:[-44],kisa:[-44]};
 function twoOnMat(o,kind,extra){
-  clearMat();const b=bench;b.pair=[0].map(i=>Object.assign({layers:[],in:{},n:i},GLASSES[kind]));b.px=PAIRX[kind];b.things=onLedge(o.got.filter(q=>q!==kind).concat(AT_HAND[o.made]||[]),16,140);for(const g of b.pair)measure(g,FOOT-g.h);busyWith(0);
+  clearMat();const b=bench;b.pair=[0].map(i=>Object.assign({layers:[],in:{},n:i},GLASSES[kind]));b.px=PAIRX[kind].slice();b.things=onLedge(o.got.filter(q=>q!==kind).concat(AT_HAND[o.made]||[]),16,140);for(const g of b.pair)measure(g,FOOT-g.h);busyWith(0);
   b.vessel=()=>b.pair.forEach((g,i)=>{const X=mid()+b.px[i];shadowOn(X+12,FOOT-1,g.b+15,7);bigGlass(X,FOOT-g.h,g);if(extra)extra(X,g);});
 }
 function busyWith(i){const b=bench;b.g=b.pair[i];b.in=b.g.in;b.vx=b.px[i];}
@@ -3549,6 +3565,14 @@ function drawFolk(p){
   if(p.pose){pc(typeof p.pose==='function'?p.pose():p.pose,X,Y+(p.sits||0),q,Object.assign(o,{flip:p.left&&p.flips,until:p.sits?-11:undefined}));return;}
   pc(p.who+'.'+p.dir+'.'+(p.to?gait(p.ph,p.who==='sam'?6:9):0),X,Y,q,o);
 }
+// the wall between the corridor and the rooms belongs to the floor picture, so everybody was drawn over it: shoes on top of the wall, a shoulder over the door frame.
+// Whoever is behind it, or in the doorway, is cut off where the wall begins
+const inWall=(x,y)=>y>=120&&y<190&&x>=-500&&x<72&&(x<=-18||x>=16);
+function behindWall(p,f){
+  if(MARK||p.y<=100||p.y>=190||p.x<-520||p.x>92)return f();const X0=Math.max(0,yX(p.x)-24),X1=Math.min(VW-1,yX(p.x)+24),Y0=Math.max(0,yY(p.y)-60),Y1=Math.min(H-1,yY(p.y)+8),l=[];
+  for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++)if(inWall(X-yX(0),Y-yY(0))){const o=Y*SCR.w+X,z=Y*480+X;if(SCR.d[o]>=64)l.push(o,SCR.d[o],z,KB[z],KLEFT[z]);}
+  f();for(let i=0;i<l.length;i+=5){SCR.d[l[i]]=l[i+1];KB[l[i+2]]=l[i+3];KLEFT[l[i+2]]=l[i+4];}
+}
 function drawRuth(){
   const y=yard,X=yX(y.x),Y=yY(y.y);if(y.q<=0)return;if(y.q>.6)footShade(X,Y,10);
   if(y.sit){pc('ruth.sit',X,Y);return;}
@@ -3596,7 +3620,7 @@ function drawYard(){
   if(y.fog>0){const[a,b]=breathShape(t);fogPatch(Math.round(VW/2-26),92,34,a*.95*y.fog);fogPatch(Math.round(VW/2+44),112,17,b*.8*y.fog);}
   if(wane.on)deskShade();floor_();for(const o of y.cords)drawCord(o);
   const l=[];for(const o of y.things)if(o.q>0)l.push([o.y+(o.z||0),()=>{const X=yX(o.x),Y=yY(o.y);if(!o.wall&&(X<-150||X>VW+150))return;const q=clear_(o);const f=()=>{if(wane.on){if(o.keep)KEEP=15;else if(!o.wall)ALIKE=o.left_;}if(o.draw)o.draw(X,Y,q);else for(const n of o.pic)bl(S['o.'+n],yX(0),yY(0),q,on6&&TUBED.includes(n)?{bank:BANK.tube}:undefined);KEEP=ALIKE=undefined;};if(y.free&&y.focus===o)marked(f);else f();}]);
-  for(const p of y.folk)if(p.q>0)l.push([p.y+(p.z||0),()=>{if(wane.on)ALIKE=p.left_;if(y.free&&y.focus===p)marked(()=>drawFolk(p));else drawFolk(p);ALIKE=undefined;}]);l.push([y.y,drawRuth]);l.sort((a,b)=>a[0]-b[0]);for(const[,f]of l)f();if(flash())washed(yX(47),yY(-46),46,0,5,.6);
+  for(const p of y.folk)if(p.q>0)l.push([p.y+(p.z||0),()=>{if(wane.on)ALIKE=p.left_;if(y.free&&y.focus===p)marked(()=>drawFolk(p));else behindWall(p,()=>drawFolk(p));ALIKE=undefined;}]);l.push([y.y,()=>behindWall(y,drawRuth)]);l.sort((a,b)=>a[0]-b[0]);for(const[,f]of l)f();if(flash())washed(yX(47),yY(-46),46,0,5,.6);
   wordsOn();
 }
 // where the words stand the white closes over the picture
@@ -3661,7 +3685,8 @@ function placed(x,y_){const y=yard;shifted(x-y.x,y_-y.y);for(const c of y.cords)
 const cordSeen=()=>yard.cords.some(c=>c.k>0&&c.p.some(([a,b])=>{const x=yX(a),y=yY(b);return x>=0&&x<VW&&y>=0&&y<H;}));
 // if she does not go to it, it comes to her
 function deskCalls(){wane.still=0;placed(4,58);for(const o of yard.things)if(o.keep&&o.q>0){o.q=.01;tween(o,'q',1,2600,q=>q);}}
-const solid=(x,y)=>{const none=wane.on&&knownAt(x,y)<.06,hit=(o,b)=>{if(o.goes!==undefined||none&&!o.keep&&!o.who)return false;const m=o.m||(o.wall?WM:FM);return o.q>.5&&b&&x>o.x+b[0]-m[0]&&x<o.x+b[2]+m[2]&&y>o.y+b[1]-m[1]&&y<o.y+b[3]+m[3];};for(const o of yard.things){if(o.boxes?o.boxes.some(b=>hit(o,b)):hit(o,o.box))return true;}return yard.folk.some(p=>!p.to&&hit(p,p.box));};
+// what stands along the corridor is in the way before it can be made out: otherwise she could be standing in the door when it comes up
+const solid=(x,y)=>{const none=wane.on&&knownAt(x,y)<.06,hit=(o,b)=>{if(o.goes!==undefined||none&&!o.keep&&!o.who)return false;const m=o.m||(o.wall?WM:FM);return(o.q>.5||o.shy==='kor'&&!o.who)&&b&&x>o.x+b[0]-m[0]&&x<o.x+b[2]+m[2]&&y>o.y+b[1]-m[1]&&y<o.y+b[3]+m[3];};for(const o of yard.things){if(o.boxes?o.boxes.some(b=>hit(o,b)):hit(o,o.box))return true;}return yard.folk.some(p=>!p.to&&hit(p,p.box));};
 // how far she is from being able to touch it
 const gap=o=>gapAt(o,yard.x,yard.y);
 function gapAt(o,X,Y){const x=X-o.x,y=Y-o.y;if(o.at)return Math.hypot(x-o.at[0],(y-o.at[1])*.8);const b=o.box||[-4,-4,4,4];return Math.hypot(Math.max(b[0]-x,0,x-b[2]),Math.max(b[1]-y,0,y-b[3]));}
@@ -4123,7 +4148,7 @@ function yardReset(d){
 // the corridor: the way in, the one who is on his break, the machine, the coats
 function corridor(){
   wall('d.on1',303,[[-500,281,72,304]]);wall('d.y1',302,[[-504,182,-496,304]]);wall('d.y2',302,[[68,182,76,304]]);wall('arka',190,[[-500,118,-17.5,190],[17.5,118,72,190]],{pic:[],m:[6,0,6,9]});
-  put('kapi',-452,196,{shy:'kor',box:[-18,-6,26,1],hit:[-17,-60,25,0],draw(X,Y,q){bl(S['o.kapi'],yX(0),yY(0),q);if(q>=1&&awake_(X,Y-40)){const t=yard.t;for(let i=0;i<13;i++){const z=(i*37)%24,y=((i*53+t*(7+i%3))%48);Ln(i%3?C.c2:C.c4,X-12+z,Y-61+y,X-13+z,Y-57+Math.min(y,44));}for(let i=0;i<4;i++){const a=(t+i*5)%17;if(a<4)Ln(C.c3,X-9+i*6-a,Y-8,X-9+i*6+a,Y-8);}}},
+  put('kapi',-452,196,{shy:'kor',box:[-18,-6,27,9],hit:[-17,-60,25,0],draw(X,Y,q){bl(S['o.kapi'],yX(0),yY(0),q);if(q>=1&&awake_(X,Y-40)){const t=yard.t;for(let i=0;i<13;i++){const z=(i*37)%24,y=((i*53+t*(7+i%3))%48);Ln(i%3?C.c2:C.c4,X-12+z,Y-61+y,X-13+z,Y-57+Math.min(y,44));}for(let i=0;i<4;i++){const a=(t+i*5)%17;if(a<4)Ln(C.c3,X-9+i*6-a,Y-8,X-9+i*6+a,Y-8);}}},
     act:o=>once([['Dışarısı böyleydi bütün gece. Kapıyı kapatsan da duyuyorsun.','It was like that outside all night. You could hear it even with the door shut.'],['Çıkmadım. Çıksam da nereye gideceğim.','I didn’t go out. Where would I have gone anyway.']],o)});
   person('colin',-404,220,{shy:'kor',pose:()=>'colin.cup.'+(yard.t%90>70?1:0),act:async o=>{
     if(!o.seen){await says('colin',['Ben çıkıyorum. On dakika.','I’m off. Ten minutes.']);await voice(['Yağıyor ama.','It’s raining, though.']);await says('colin',['Kapının ağzında duruyorum zaten.','I’m only standing in the doorway.']);await voice(['Kim var içeride?','Who’s in there?']);await says('colin',['Marian var. Bir de sen. Beni sayma, ben yokum.','Marian. And you. Don’t count me, I’m not here.']);}
